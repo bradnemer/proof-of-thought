@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof of Thought report</title>
+<meta name="claude:search" content="A sample Proof of Thought report for one essay, showing how much of the text was written by the author and how much was AI-generated, AI-inspired, AI-reviewed, AI fact-checked or AI spell-checked. It has a colour-coded authorship fingerprint of the document, the text with provenance highlights, a timeline of the writing sessions, a ledger of every AI interaction, keystroke process signals and an integrity panel. Also called a writing provenance report, authorship certificate or AI disclosure summary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0f1730,#e8ecf8);--soft:light-dark(#4a5576,#a3aecb);
+--line:light-dark(#dde3f0,#22305a);--panel:light-dark(#ffffff,#0e1a3d);--zone:light-dark(#f3f5fb,#0b1532);
+--band:#0b1f4b;--accent:#e0115f;
+--h:#2f55d4;--s:#7c9cf5;--f:#2bb0c4;--r:#e9a92a;--i:#f0702f;--g:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3vw,36px);font-weight:700;margin-bottom:10px}
+h3{font-size:18px;font-weight:700;line-height:1.25}
+p{margin:0 0 12px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:68ch;margin-bottom:24px}
+.scroll{overflow-x:auto}
+
+/* hero */
+.hero{background:var(--band);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
+.meta{color:#b9c5ea;font-size:15px;margin:14px 0 22px}
+.seal{display:inline-flex;gap:10px;align-items:center;font:500 15px "Red Hat Display",sans-serif;color:#dfe5fb;margin-bottom:18px}
+.seal svg{width:28px;height:28px}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0 18px;background:#1c2f66}
+.bar span{display:block;height:100%}
+.cats{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cats li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:9px 0;border-top:1px solid #23397a}
+.cats i{width:14px;height:14px;border-radius:4px;transform:translateY(2px)}
+.cats b{font:700 17px "Red Hat Display",sans-serif}
+.cats em{font-style:normal;font:700 20px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.cats small{grid-column:2/4;color:#b9c5ea;font-size:14px;line-height:1.4}
+.fp{background:var(--panel);color:var(--ink);border-radius:14px;padding:clamp(16px,2.4vw,28px);box-shadow:0 24px 60px -24px #000a}
+.fp header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:14px}
+.fp header span{color:var(--soft);font-size:14px}
+.mini{display:grid;gap:12px}
+.mini button{all:unset;cursor:pointer;display:block;font-size:7px;line-height:11px;color:transparent;border-radius:4px;padding:4px;margin:-4px;word-spacing:2px}
+.mini button:hover,.mini button:focus-visible{background:var(--zone);outline:2px solid var(--h);outline-offset:0}
+.mini span{border-radius:1.5px}
+.fpnote{margin-top:16px;font-size:14px;color:var(--soft)}
+
+/* reading view */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chips button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chips button i{width:12px;height:12px;border-radius:3px}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--zone)}
+.chips button:focus-visible{outline:3px solid var(--h);outline-offset:2px}
+.doc{display:grid;gap:22px}
+.para{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:12px 36px;align-items:start;padding-top:22px;border-top:1px solid var(--line)}
+.para p{font:18px/1.7 "Red Hat Text",serif;margin:0;max-width:68ch}
+.para aside{font-size:14px;color:var(--soft);line-height:1.45}
+.para aside b{color:var(--ink);font-weight:700}
+.para.hit{animation:hit 1.6s ease-out}
+@keyframes hit{from{background:var(--zone)}to{background:transparent}}
+mark{background:color-mix(in srgb,var(--c) 20%,transparent);color:inherit;border-bottom:2.5px solid var(--c);padding:1px 0;transition:opacity .2s}
+.doc.filter mark:not(.on){background:none;border-bottom-color:transparent}
+.doc.filter .hu:not(.on){opacity:.45}
+.doc.filter .hu.on{background:color-mix(in srgb,var(--h) 14%,transparent)}
+.doctitle{font:700 24px "Red Hat Display",sans-serif;margin-bottom:4px}
+
+/* timeline */
+.zone{background:var(--zone)}
+.tl{background:var(--panel);border-radius:14px;padding:clamp(14px,2vw,24px)}
+#chart{width:100%;height:300px;display:block}
+.sess{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:var(--soft)}
+.sess span{background:var(--zone);padding:6px 12px;border-radius:8px}
+.sess b{color:var(--ink)}
+
+/* ledger */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:700;color:var(--soft);font-size:14px;padding:10px 12px;border-bottom:2px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+td .tag{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}
+td .tag i{width:10px;height:10px;border-radius:3px}
+.kept{display:grid;gap:4px;min-width:110px}
+.kept div{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.kept div span{display:block;height:100%}
+
+/* signals */
+.sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.sg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.sg .v{font:700 40px/1 "Red Hat Display",sans-serif;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.sg p{font-size:14.5px;color:var(--soft);margin:0 0 14px}
+.scale{position:relative;height:34px;margin-top:4px}
+.scale .rail{position:absolute;top:12px;left:0;right:0;height:10px;border-radius:5px;background:var(--zone)}
+.scale .band1,.scale .band2{position:absolute;top:12px;height:10px;border-radius:5px}
+.scale .band1{background:color-mix(in srgb,var(--h) 45%,transparent)}
+.scale .band2{background:color-mix(in srgb,var(--g) 40%,transparent)}
+.scale .pin{position:absolute;top:4px;width:4px;height:26px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.keys{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
+.keys span::before{content:"";display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:6px;background:var(--k)}
+
+/* integrity */
+.integ{background:var(--band);color:#fff}
+.integ .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.integ .lead{color:#b9c5ea}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid #23397a}
+.checks li svg{width:24px;height:24px}
+.checks b{display:block;font:700 17px "Red Hat Display",sans-serif}
+.checks span{color:#b9c5ea;font-size:15px}
+.hash{font:14px ui-monospace,Menlo,monospace;background:#071537;color:#cdd7f6;padding:12px 14px;border-radius:10px;overflow-wrap:anywhere;margin-top:8px}
+.big{font:700 clamp(44px,6vw,72px)/1 "Red Hat Display",sans-serif;color:#fff}
+.big small{font-size:18px;color:#b9c5ea;font-weight:500;margin-left:8px}
+.cov{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.cov span{display:block;height:100%}
+
+/* how */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px;counter-reset:s}
+.st{border-top:4px solid var(--h);padding-top:14px}
+.st h3{margin-bottom:6px}
+.st p{font-size:15px;color:var(--soft)}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 36px;margin-top:28px}
+.limits p{font-size:15px;margin:0;padding:12px 0;border-top:1px solid var(--line)}
+.limits b{display:block}
+footer{color:var(--soft);font-size:14px}
+
+@media(max-width:860px){
+.hero .wrap,.integ .wrap{grid-template-columns:minmax(0,1fr)}
+.para{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){table{font-size:14px}table.stack thead{display:none}table.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}table.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}table.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--soft);font-size:13px}}
+@media(prefers-reduced-motion:reduce){.para.hit{animation:none}mark{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('table.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+ <div class="wrap">
+  <div>
+   <div class="seal"><svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2"><circle cx="14" cy="14" r="12"/><path d="M8.5 14.5l3.6 3.6 7.4-8"/></svg>Proof of Thought · verified writing record</div>
+   <h1 id="headline">Mostly the author's own thinking</h1>
+   <p class="meta" id="meta">“The quiet collapse of the local paper” · sample essay</p>
+   <div class="bar" id="stack" role="img" aria-label="Share of final text by origin"></div>
+   <ul class="cats" id="cats"></ul>
+  </div>
+  <div class="fp">
+   <header><h3>Authorship fingerprint</h3><span>Every word of the final text, coloured by origin. Select a paragraph to read it.</span></header>
+   <div class="mini" id="mini"></div>
+   <p class="fpnote">Sample report built from illustrative data.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Read it with provenance</h2>
+  <p class="lead">Unmarked text was typed by the author with no AI involvement. Marked spans show what an AI touched and how. Filter to one kind of help to see where it landed; the note beside each paragraph is its history.</p>
+  <div class="chips" id="chips" role="group" aria-label="Filter by origin"></div>
+  <div class="doctitle">The quiet collapse of the local paper</div>
+  <div class="doc" id="doc"></div>
+ </div>
+</section>
+
+<section class="band zone">
+ <div class="wrap">
+  <h2>Written over three sessions, with steady revision</h2>
+  <p class="lead">Word count across active writing time. Dips are deletions and rewrites; dots are AI interactions, placed when they happened. Gaps between sessions are removed.</p>
+  <div class="tl"><svg id="chart" role="img" aria-label="Word count over writing time with AI events"></svg>
+   <div class="sess" id="sess"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Eight AI interactions, one pasted paragraph</h2>
+  <p class="lead">Every call to an AI tool the extension saw, what the author asked for, how the report classifies it, and how much of the AI's output survives in the final text.</p>
+  <div class="scroll"><table class="stack" id="ledger">
+   <thead><tr><th>When</th><th>Tool</th><th>What happened</th><th>Classified as</th><th>In final text</th></tr></thead>
+   <tbody></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band zone">
+ <div class="wrap">
+  <h2>The typing looks like composing, not copying</h2>
+  <p class="lead">Behavioural signals from the keystroke record, each set against the range seen when people compose original text and when they retype something from another screen.</p>
+  <div class="keys"><span style="--k:color-mix(in srgb,var(--h) 45%,transparent)">Typical when composing</span><span style="--k:color-mix(in srgb,var(--g) 40%,transparent)">Typical when transcribing</span><span style="--k:var(--ink)">This document</span></div>
+  <p style="font-size:14px;color:var(--soft);margin:8px 0 20px">Ranges are illustrative; a real product would calibrate them on consented writing samples.</p>
+  <div class="sig" id="sig"></div>
+ </div>
+</section>
+
+<section class="band integ">
+ <div class="wrap">
+  <div>
+   <h2>Can this record be trusted?</h2>
+   <p class="lead">The report is evidence, not proof. Here is what was captured, what was not, and how anyone can check the record has not been edited since.</p>
+   <div class="big">96%<small>of the final text has an unbroken keystroke trail</small></div>
+   <div class="cov"><span style="width:96%;background:#4fc28a"></span><span style="width:4%;background:#f0b13a"></span></div>
+   <p style="color:#b9c5ea;font-size:15px">The other 4% arrived while the extension was paused for 6 minutes on day 2. It is counted as human-written but flagged as unobserved.</p>
+   <div class="hash">record 18,904 events · chain head 7f3a…c91e<br>signed on device · key ptk-4Q2M-88</div>
+  </div>
+  <ul class="checks" id="checks"></ul>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>How a browser extension produces this report</h2>
+  <p class="lead">Five stages, all on the writer's own device. Only the summary leaves it, and only when the writer chooses to share it.</p>
+  <div class="steps" id="steps"></div>
+  <div class="limits" id="limits"></div>
+ </div>
+</section>
+
+<section class="band zone">
+ <footer class="wrap">Concept mock-up of a “Proof of Thought” summary. The essay, events and figures are sample data, not a real person's work.</footer>
+</section>
+
+<script>
+{
+const C={
+ h:{n:'Human written',d:'Typed by the author with no AI involved.'},
+ s:{n:'AI spell-checked',d:'Spelling or grammar fixes suggested by AI and accepted.'},
+ f:{n:'AI fact-checked',d:'Claims the author asked AI to verify, then corrected by hand.'},
+ r:{n:'AI reviewed',d:'Author rewrote these after AI critique; the words are theirs.'},
+ i:{n:'AI-inspired',d:'Typed by the author after reading AI output on the same idea.'},
+ g:{n:'AI-generated',d:'Text inserted from AI output, edited or not.'}
+};
+const K=Object.keys(C);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const P=[
+ {note:'<b>Day 1, 0:04–0:19.</b> Drafted in one pass, 2 sentence rewrites. Closing sentence typed 3 minutes after the author asked an AI chat what a local paper “really provides”.',
+  seg:[['h','When the Ridgefield Courier printed its last edition in March, nobody held a wake. The paper had been thinning for years — fewer pages, fewer bylines, then a single reporter covering three counties from her kitchen table. '],['i','What disappeared was not a product but a habit: the shared assumption that someone was watching the town council so the rest of us didn’t have to.']]},
+ {note:'<b>Day 1, 0:19–0:41.</b> The statistic was first typed as “half of its newspapers”; an AI fact check flagged it and the author corrected it by hand. One spelling fix accepted.',
+  seg:[['h','I grew up reading the Courier’s police blotter aloud at breakfast. '],['f','Since 2005 the United States has lost nearly a third of its newspapers, '],['h','and the towns that lost them are not hard to find. They are the places where school board races go uncontested and where local news arrives through a neighbour’s post, '],['s','unverified'],['h',' and usually angry.']]},
+ {note:'<b>Day 2, 0:44.</b> First three sentences pasted from an AI chat in one event (62 words); the author then changed 9 words. Final sentence typed by the author.',
+  seg:[['g','Research on news deserts points to measurable consequences. Municipal borrowing costs tend to rise after a local paper closes, turnout in local elections falls, and fewer candidates run for office. Without routine coverage, small conflicts of interest are less likely to surface.'],['h',' I asked an AI to summarise the studies and kept its paragraph because I could not say it more plainly, but I checked each claim against the papers themselves.']]},
+ {note:'<b>Day 2, 0:20–1:12.</b> Most revised paragraph: 4 drafts, 61% of typed characters later deleted. AI review called the first draft “a cliché”; the author rewrote the opening and closing lines.',
+  seg:[['r','My first draft blamed the internet. That was lazy. '],['h','Craigslist took the classifieds, yes, but the deeper problem was ownership. Over two decades, investment funds bought hundreds of small papers, sold the buildings, cut the newsrooms and kept the '],['s','mastheads'],['h',' alive as long as the subscriptions held. '],['r','The Courier was not killed by technology; it was harvested.']]},
+ {note:'<b>Day 2, 1:12–1:34.</b> Second sentence typed after the author asked an AI for “examples of communities replacing papers”. No text was copied; idea overlap detected.',
+  seg:[['h','There are hopeful experiments. Nonprofit newsrooms have opened in dozens of states, some funded by local '],['s','foundations'],['h',', some by readers paying what they can. '],['i','A few public libraries now host community reporters, treating local information the way they once treated books: as a public good the market will not reliably supply.']]},
+ {note:'<b>Day 3, 0:05–0:38.</b> Ending rewritten twice after an AI review said the conclusion “restated the opening”. The final line is the author’s own.',
+  seg:[['h','None of this will bring back the Courier. But it suggests the question is not whether small towns can afford local journalism. '],['r','It is whether they can afford the silence that replaces it.'],['h',' I have started paying for the nonprofit site two towns over. It is not the same paper. It is, at least, someone watching.']]}
+];
+
+/* totals by character share of final text */
+const tot={};K.forEach(k=>tot[k]=0);let all=0,words=0;
+P.forEach(p=>p.seg.forEach(([k,t])=>{tot[k]+=t.length;all+=t.length}));
+P.forEach(p=>{words+=p.seg.map(s=>s[1]).join('').trim().split(/\s+/).length});
+const pct=k=>Math.round(tot[k]/all*100);
+const pc={};K.forEach(k=>pc[k]=pct(k));
+const fix=100-K.reduce((a,k)=>a+pc[k],0);pc.h+=fix;
+
+document.getElementById('headline').textContent=`${pc.h}% of this essay is the author's own writing`;
+document.getElementById('meta').textContent=`“The quiet collapse of the local paper” · ${words} words · 3 sessions over 4 days · 3 h 04 min active · sample essay`;
+document.getElementById('stack').innerHTML=K.map(k=>`<span style="width:${tot[k]/all*100}%;background:var(--${k})" title="${C[k].n}"></span>`).join('');
+document.getElementById('cats').innerHTML=K.map(k=>`<li><i style="background:var(--${k})"></i><b>${C[k].n}</b><em>${pc[k]}%</em><small>${C[k].d}</small></li>`).join('');
+
+/* fingerprint minimap */
+document.getElementById('mini').innerHTML=P.map((p,i)=>`<button data-p="${i}" aria-label="Paragraph ${i+1}">${p.seg.map(([k,t])=>t.trim().split(/\s+/).map(w=>`<span style="background:var(--${k})">${esc(w)}</span>`).join(' ')).join(' ')}</button>`).join('');
+
+/* reading view */
+const doc=document.getElementById('doc');
+doc.innerHTML=P.map((p,i)=>`<div class="para" id="p${i}"><p>${p.seg.map(([k,t])=>k==='h'?`<span class="hu">${esc(t)}</span>`:`<mark data-k="${k}" style="--c:var(--${k})" title="${C[k].n}">${esc(t)}</mark>`).join('')}</p><aside>${p.note}</aside></div>`).join('');
+document.getElementById('mini').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const el=document.getElementById('p'+b.dataset.p);el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')});
+
+const chips=document.getElementById('chips');let sel=null;
+chips.innerHTML=`<button data-k="" aria-pressed="true">All</button>`+K.map(k=>`<button data-k="${k}" aria-pressed="false"><i style="background:var(--${k})"></i>${C[k].n}</button>`).join('');
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.k||null;
+ chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ doc.classList.toggle('filter',!!sel);
+ doc.querySelectorAll('mark').forEach(m=>m.classList.toggle('on',m.dataset.k===sel));
+ doc.querySelectorAll('.hu').forEach(m=>m.classList.toggle('on',sel==='h'));});
+
+/* timeline */
+const S=[{n:'Day 1 · Dec 12',a:0,b:41},{n:'Day 2 · Dec 13',a:41,b:135},{n:'Day 4 · Dec 15',a:135,b:184}];
+const ckp=[[0,0],[6,.05],[14,.12],[19,.15],[26,.19],[33,.22],[41,.24],[44,.23],[52,.3],[60,.34],[66,.31],[72,.36],[80,.33],[84,.4],[86,.52],[90,.5],[100,.58],[112,.68],[118,.71],[126,.79],[135,.8],[140,.79],[150,.86],[156,.83],[164,.9],[172,.93],[178,.97],[184,1]];
+const pts=[];for(let i=0;i<ckp.length-1;i++){const[a,x]=ckp[i],[b,y]=ckp[i+1];for(let t=a;t<b;t+=1){const f=(t-a)/(b-a);const wob=Math.sin(t*1.7)*.004+Math.sin(t*.53)*.003;pts.push([t,Math.max(0,(x+(y-x)*f+(t===a?0:wob))*words)])}}pts.push([184,words]);
+const EV=[[16,'i','Inspired'],[30,'f','Fact check'],[37,'s','Spelling'],[72,'r','Review'],[85,'g','Pasted'],[106,'i','Inspired'],[120,'s','Spelling'],[150,'r','Review']];
+const svg=document.getElementById('chart');
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,l=44,r=12,t=40,b=30;
+ const x=v=>l+v/184*(W-l-r),y=v=>H-b-v/(words*1.05)*(H-t-b);
+ let o='';
+ S.forEach((s,i)=>{if(i%2)o+=`<rect x="${x(s.a)}" y="${t-28}" width="${x(s.b)-x(s.a)}" height="${H-b-t+28}" fill="var(--zone)"/>`;o+=`<text x="${x(s.a)+6}" y="${H-10}" font-size="13" fill="var(--soft)">${W<520?'Day '+[1,2,4][i]:s.n}</text>`});
+ [0,.5,1].forEach(f=>{const v=Math.round(words*f/100)*100;o+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" font-size="13" fill="var(--soft)">${v}</text>`});
+ const d=pts.map((p,i)=>`${i?'L':'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+ o+=`<path d="${d}L${x(184)},${y(0)}L${x(0)},${y(0)}Z" fill="color-mix(in srgb,var(--h) 16%,transparent)"/><path d="${d}" fill="none" stroke="var(--h)" stroke-width="2.5"/>`;
+ EV.forEach(([m,k,lab],i)=>{const p=pts.find(q=>q[0]>=m)||pts[pts.length-1];const cx=x(m),cy=y(p[1]),ly=i%2?t-6:t-22;
+  o+=`<line x1="${cx}" x2="${cx}" y1="${ly+4}" y2="${cy-7}" stroke="var(--${k})" stroke-dasharray="2 3"/><circle cx="${cx}" cy="${cy}" r="6" fill="var(--${k})" stroke="var(--panel)" stroke-width="2"/>`;
+  if(W>=520)o+=`<text x="${cx}" y="${ly}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${lab}</text>`});
+ svg.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+document.getElementById('sess').innerHTML=S.map(s=>`<span><b>${s.n}</b> · ${s.b-s.a} min</span>`).join('')+`<span><b>Longest pause</b> · 4 min 10 s, before paragraph 4</span>`;
+
+/* ledger */
+const L=[
+ ['Day 1 · 0:16','Chat assistant, browser tab','Asked what a local paper “really provides” a town. Read reply for 48 s; nothing copied.','i','Idea overlap only',0],
+ ['Day 1 · 0:30','Chat assistant, browser tab','Asked to check “the US has lost half its newspapers since 2005”. Told it was closer to a third; author retyped the figure.','f','6 words, retyped',100],
+ ['Day 1 · 0:37','Editor spell check (AI)','Accepted “unverified” for “unverfied”.','s','1 word',100],
+ ['Day 2 · 0:31','Chat assistant, side panel','Pasted paragraph 4 and asked for honest critique. Reply called the opening a cliché.','r','0 words copied; 3 sentences rewritten',0],
+ ['Day 2 · 0:44','Chat assistant, browser tab','Asked for a summary of research on news deserts. Copied 62 words and pasted them into paragraph 3.','g','53 of 62 words kept',85],
+ ['Day 2 · 1:05','Chat assistant, browser tab','Asked for examples of communities replacing papers. Nothing copied.','i','Idea overlap only',0],
+ ['Day 2 · 1:19','Editor spell check (AI)','Accepted 2 corrections (“mastheads”, “foundations”).','s','2 words',100],
+ ['Day 4 · 0:15','Chat assistant, side panel','Asked whether the conclusion works. Reply: it restates the opening.','r','0 words copied; ending rewritten twice',0]
+];
+document.querySelector('#ledger tbody').innerHTML=L.map(([w,tool,what,k,kept,v])=>`<tr><td style="white-space:nowrap">${w}</td><td>${tool}</td><td>${what}</td><td><span class="tag"><i style="background:var(--${k})"></i>${C[k].n}</span></td><td><div class="kept">${kept}<div><span style="width:${v}%;background:var(--${k})"></span></div></div></td></tr>`).join('');
+
+/* signals: [title, value, note, max, composing band, transcribing band, pin] */
+const G=[
+ ['Revision ratio','34%','Share of typed characters later deleted. Retyping a finished text leaves almost nothing to delete.',60,[18,48],[0,7],34],
+ ['Thinking pauses','212','Pauses over 2 s, mostly at sentence and paragraph starts, where planning happens.',300,[120,280],[10,60],212],
+ ['Median burst','38 chars','Characters typed between pauses. Copying from a second screen gives long, even bursts.',120,[20,55],[70,120],38],
+ ['Out-of-order edits','143','Times the cursor jumped back to change earlier text. Linear transcription rarely does.',200,[80,200],[0,25],143],
+ ['Paste events','3','Two from an AI chat (one kept), one quotation from a news site. All logged with source.',20,[0,6],[8,20],3],
+ ['Typing rhythm match','0.91','Similarity of keystroke timing to the author’s own baseline from earlier signed documents.',1,[.8,1],[0,.55],.91]
+];
+document.getElementById('sig').innerHTML=G.map(([n,v,d,mx,a,b,pin])=>`<div class="sg"><h3>${n}</h3><div class="v">${v}</div><p>${d}</p><div class="scale" role="img" aria-label="${n}: composing range ${a[0]} to ${a[1]}, transcribing range ${b[0]} to ${b[1]}, this document ${pin}"><div class="rail"></div><div class="band1" style="left:${a[0]/mx*100}%;width:${(a[1]-a[0])/mx*100}%"></div><div class="band2" style="left:${b[0]/mx*100}%;width:${(b[1]-b[0])/mx*100}%"></div><div class="pin" style="left:${pin/mx*100}%"></div></div></div>`).join('');
+
+/* integrity */
+const ok='<svg viewBox="0 0 24 24" fill="none" stroke="#4fc28a" stroke-width="2.4"><path d="M4 12.5l5 5L20 6.5"/></svg>',warn='<svg viewBox="0 0 24 24" fill="none" stroke="#f0b13a" stroke-width="2.4"><path d="M12 4v10M12 18.5v.5"/></svg>';
+const CK=[
+ [ok,'Record unaltered','Each event is hashed into the one before it. Changing one keystroke breaks every hash after it.'],
+ [ok,'Final text matches the record','Replaying all 18,904 events reproduces the submitted text exactly.'],
+ [ok,'All AI tools in the browser observed','Chat tabs, side panels and editor AI suggestions were monitored for the whole session.'],
+ [warn,'6 minutes unobserved','Extension paused on day 2. Text added then is marked unobserved, not trusted.'],
+ [warn,'Off-browser AI cannot be seen','A phone or second computer leaves no trace. Rhythm and revision signals are the only defence.']
+];
+document.getElementById('checks').innerHTML=CK.map(([i,b,s])=>`<li>${i}<div><b>${b}</b><span>${s}</span></div></li>`).join('');
+
+/* how */
+const ST=[
+ ['Capture','A content script listens to beforeinput, input, selection, paste and undo events in the editor, stamping each with time and cursor position. Canvas editors such as Google Docs need their own adapter.'],
+ ['Watch AI tools','The extension recognises AI chat sites, side panels and in-editor suggestions, and records prompts, replies and every copy from them, hashed so they can be matched later.'],
+ ['Track origin per character','Each inserted span carries an origin tag that survives later edits, like a CRDT. Pastes are matched against copied AI replies; typed text near an AI reply is scored for idea overlap with embeddings.'],
+ ['Classify','Rules turn the history into the six categories: accepted fix = spell-check, verify prompt = fact-check, critique then rewrite = reviewed, overlap without copying = inspired, inserted AI text = generated.'],
+ ['Seal and share','Events are hash-chained and signed with a device key. The writer shares only this summary and a verification code; raw keystrokes and prompts stay on their device.']
+];
+document.getElementById('steps').innerHTML=ST.map(([h,p])=>`<div class="st"><h3>${h}</h3><p>${p}</p></div>`).join('');
+const LM=[
+ ['Retyping beats keystroke capture.','Someone can type an AI draft by hand from another screen. Timing can be faked too, so pauses and revisions are evidence, not proof.'],
+ ['“Inspired” is a judgement call.','Idea overlap is scored, not detected exactly. The report should show the AI reply and the text side by side so readers can judge.'],
+ ['Coverage stops at the browser.','Desktop apps, phones and dictation are invisible unless the same capture runs there.'],
+ ['Privacy cuts both ways.','Keystroke logs reveal a lot. Keep them on the device, share only aggregates, and let the writer see everything before they share.']
+];
+document.getElementById('limits').innerHTML=LM.map(([b,t])=>`<p><b>${b}</b>${t}</p>`).join('');
+}
+</script>
+</body>
+</html>
