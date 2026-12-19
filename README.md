@@ -6,4 +6,6 @@ A browser extension that records how a piece of writing was made, including typi
 
 - `report/index.html` is a design mock-up of the summary report. It is one self-contained page that uses sample data. Open it in a browser to view it.
 
+- `PLAN.md` is the product and technical plan.
+
 The extension itself is not built yet.
