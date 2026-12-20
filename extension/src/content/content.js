@@ -1,0 +1,306 @@
+// Runs in every page. Two jobs:
+//  1. In a document being recorded, turn each change to the text box into an
+//     edit event { pos, del, ins, kind } and send batches to the service worker.
+//  2. On AI chat sites, record prompts, replies and copies.
+// Nothing leaves the browser: events go to the extension's own storage.
+
+(() => {
+  if (window.__proofOfThought) return;
+  window.__proofOfThought = true;
+
+  const send = (msg) => {
+    try {
+      return chrome.runtime.sendMessage(msg).catch(() => null);
+    } catch {
+      return Promise.resolve(null); // extension was reloaded; this page is orphaned
+    }
+  };
+
+  let diffMod = null;
+  const loadDiff = async () => diffMod || (diffMod = await import(chrome.runtime.getURL('src/core/diff.js')));
+
+  // ---------- editable elements ----------
+
+  function editableRoot(node) {
+    let n = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (!n) return null;
+    if (n.tagName === 'TEXTAREA') return n.readOnly || n.disabled ? null : n;
+    if (n.tagName === 'INPUT') return /^(text|search)$/i.test(n.type) && !n.readOnly && !n.disabled ? n : null;
+    if (!n.isContentEditable) return null;
+    while (n.parentElement && n.parentElement.isContentEditable) n = n.parentElement;
+    return n;
+  }
+
+  function allEditables() {
+    const out = new Set();
+    for (const el of document.querySelectorAll('textarea, input, [contenteditable]')) {
+      const root = editableRoot(el);
+      if (root) out.add(root);
+    }
+    return [...out];
+  }
+
+  function getText(el) {
+    return el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? el.value : el.innerText;
+  }
+
+  function caretOf(el) {
+    return el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? el.selectionEnd : undefined;
+  }
+
+  function keyOf(el) {
+    if (el.id) return '#' + el.id;
+    const tag = el.tagName.toLowerCase();
+    if (el.name) return `${tag}[name="${el.name}"]`;
+    return `${tag}@${allEditables().filter((x) => x.tagName === el.tagName).indexOf(el)}`;
+  }
+
+  function findByKey(key) {
+    if (!key) return null;
+    try {
+      if (key.startsWith('#')) return editableRoot(document.getElementById(key.slice(1)));
+      const at = key.match(/^([a-z0-9-]+)@(\d+)$/);
+      if (at) return allEditables().filter((x) => x.tagName.toLowerCase() === at[1])[+at[2]] || null;
+      return editableRoot(document.querySelector(key));
+    } catch {
+      return null;
+    }
+  }
+
+  let lastFocused = null;
+  window.addEventListener('focusin', (e) => {
+    const el = editableRoot(e.target);
+    if (el) lastFocused = el;
+    if (el && waiting && findByKey(waiting.editorKey) === el) resume();
+  }, true);
+
+  // ---------- recorder ----------
+
+  const KIND = {
+    insertText: 'typed', insertCompositionText: 'typed', insertLineBreak: 'typed', insertParagraph: 'typed',
+    insertFromPaste: 'paste', insertFromPasteAsQuotation: 'paste', insertFromDrop: 'drop',
+    insertReplacementText: 'replace', insertFromYank: 'paste',
+    historyUndo: 'undo', historyRedo: 'undo',
+  };
+  const kindFor = (inputType) => KIND[inputType] || (/^delete/.test(inputType) ? 'delete' : 'other');
+
+  let rec = null; // { proofId, el, last, batch, kind, kindT, observer }
+  let waiting = null; // { proofId, editorKey, lastText } until the editor shows up
+  let picked = null;
+
+  function push(ev) {
+    rec.batch.push(ev);
+  }
+
+  // Compare the box with the last recorded text and record the difference.
+  function sync(source) {
+    if (!rec || !rec.el.isConnected) return;
+    const now = getText(rec.el);
+    if (now === rec.last) return;
+    let kind = rec.kind && Date.now() - rec.kindT < 1000 ? rec.kind : 'unobserved';
+    if (source === 'poll') kind = 'unobserved';
+    const d = diffMod.diff(rec.last, now, caretOf(rec.el));
+    if (kind === 'delete' && d.ins) kind = 'other';
+    if (kind === 'typed' && !d.ins) kind = 'delete';
+    push({ type: 'edit', t: Date.now(), pos: d.pos, del: d.del, ins: d.ins, kind });
+    rec.last = now;
+  }
+
+  function flush() {
+    if (!rec || !rec.batch.length) return Promise.resolve();
+    const events = rec.batch;
+    rec.batch = [];
+    return send({ type: 'events', proofId: rec.proofId, events });
+  }
+
+  async function check() {
+    if (!rec || !crypto.subtle) return;
+    sync('check');
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rec.last));
+    const hash = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    push({ type: 'check', t: Date.now(), hash, len: rec.last.length });
+  }
+
+  const inside = (target) => rec && (target === rec.el || rec.el.contains(target));
+
+  window.addEventListener('beforeinput', (e) => {
+    if (!inside(e.target)) return;
+    rec.kind = kindFor(e.inputType);
+    rec.kindT = Date.now();
+  }, true);
+  window.addEventListener('input', (e) => {
+    if (inside(e.target)) sync('input');
+  }, true);
+  window.addEventListener('pagehide', () => {
+    sync('input');
+    flush();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
+
+  async function attach(proofId, el, lastText) {
+    await loadDiff();
+    detach(false);
+    rec = { proofId, el, last: lastText || '', batch: [], kind: null, kindT: 0, timers: [] };
+    waiting = null;
+    await send({ type: 'attach', proofId });
+    // Text that changed while nothing was recording is marked unobserved.
+    sync('poll');
+    if (el.isContentEditable) {
+      // Rich editors may apply an edit themselves after cancelling the native
+      // one, so watch the DOM as well as input events.
+      rec.observer = new MutationObserver(() => queueMicrotask(() => sync('mutation')));
+      rec.observer.observe(el, { subtree: true, childList: true, characterData: true });
+    }
+    rec.timers.push(setInterval(() => sync('poll'), 2000));
+    rec.timers.push(setInterval(flush, 1000));
+    rec.timers.push(setInterval(check, 30000));
+    check();
+    flush();
+  }
+
+  function detach(doFlush = true) {
+    if (!rec) return Promise.resolve();
+    sync('input');
+    const done = doFlush ? flush() : Promise.resolve();
+    rec.timers.forEach(clearInterval);
+    rec.observer?.disconnect();
+    rec = null;
+    return done;
+  }
+
+  function resume() {
+    if (!waiting) return;
+    const el = findByKey(waiting.editorKey);
+    if (el) attach(waiting.proofId, el, waiting.lastText);
+  }
+
+  function pick() {
+    if (location.hostname === 'docs.google.com') {
+      return { ok: false, reason: 'Google Docs draws its text on a canvas, which this prototype cannot read yet.' };
+    }
+    const candidates = allEditables();
+    let el = editableRoot(document.activeElement) || (lastFocused?.isConnected ? lastFocused : null);
+    if (!el && candidates.length) {
+      el = candidates.reduce((a, b) => (a.offsetWidth * a.offsetHeight >= b.offsetWidth * b.offsetHeight ? a : b));
+    }
+    if (!el) return { ok: false, reason: 'No text box found. Click into the text you want to record, then press Start.' };
+    picked = el;
+    return { ok: true, editorKey: keyOf(el) };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg?.type === 'pot-pick') {
+      reply(pick());
+      return false;
+    }
+    if (msg?.type === 'pot-start') {
+      const el = picked?.isConnected ? picked : findByKey(msg.editorKey);
+      if (!el) {
+        reply({ ok: false });
+        return false;
+      }
+      attach(msg.proofId, el, msg.lastText).then(() => reply({ ok: true }));
+      return true;
+    }
+    if (msg?.type === 'pot-stop') {
+      waiting = null;
+      detach().then(() => reply({ ok: true }));
+      return true;
+    }
+    return false;
+  });
+
+  // On load, carry on recording if this page is being recorded.
+  send({ type: 'hello', url: location.href }).then((r) => {
+    if (!r?.proofId) return;
+    waiting = { proofId: r.proofId, editorKey: r.editorKey, lastText: r.lastText };
+    resume();
+    let tries = 0;
+    const retry = setInterval(() => {
+      if (!waiting || ++tries > 15) return clearInterval(retry);
+      resume();
+    }, 2000);
+  });
+
+  // ---------- AI chat capture ----------
+
+  const AI_SITES = ['chatgpt.com', 'chat.openai.com', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com', 'www.perplexity.ai', 'perplexity.ai', 'chat.deepseek.com'];
+  const testAI = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.pathname.startsWith('/__pot_ai');
+  if (!AI_SITES.includes(location.hostname) && !testAI) return;
+
+  const site = location.hostname;
+  const quietMs = testAI && document.documentElement.dataset.potQuiet ? +document.documentElement.dataset.potQuiet : 4000;
+  let composer = null;
+  let lastPrompt = { text: '', t: 0 };
+  let watching = null;
+  loadDiff();
+
+  const aiSend = (event) => send({ type: 'ai', event });
+  const newChatId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function capturePrompt(el) {
+    if (!el) return;
+    const text = getText(el).trim();
+    const now = Date.now();
+    if (!text || (text === lastPrompt.text && now - lastPrompt.t < 3000)) return;
+    lastPrompt = { text, t: now };
+    const id = newChatId();
+    aiSend({ type: 'ai_prompt', t: now, id, site, text });
+    watchReply(id, text);
+  }
+
+  // The reply is whatever text appears on the page after the prompt, once the
+  // page has been quiet for a few seconds.
+  function watchReply(id, prompt) {
+    watching?.done();
+    const root = document.querySelector('main') || document.body;
+    const before = root.innerText;
+    let quiet = null;
+    const done = async () => {
+      if (watching !== w) return;
+      watching = null;
+      clearTimeout(quiet);
+      clearTimeout(cap);
+      obs.disconnect();
+      const { diff } = await loadDiff();
+      let reply = diff(before, root.innerText).ins;
+      const echo = reply.indexOf(prompt);
+      if (echo >= 0) reply = reply.slice(0, echo) + reply.slice(echo + prompt.length);
+      reply = reply.trim();
+      if (reply) aiSend({ type: 'ai_reply', t: Date.now(), id, text: reply });
+    };
+    const obs = new MutationObserver(() => {
+      clearTimeout(quiet);
+      quiet = setTimeout(done, quietMs);
+    });
+    obs.observe(root, { subtree: true, childList: true, characterData: true });
+    const cap = setTimeout(done, 120000);
+    const w = { done };
+    watching = w;
+  }
+
+  window.addEventListener('focusin', (e) => {
+    const el = editableRoot(e.target);
+    if (el) composer = el;
+  }, true);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    capturePrompt(editableRoot(e.target));
+  }, true);
+
+  window.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('button, [role="button"]');
+    if (!btn) return;
+    const hint = [btn.getAttribute('aria-label'), btn.getAttribute('data-testid'), btn.title, btn.type === 'submit' ? 'submit' : '', btn.textContent.length < 20 ? btn.textContent : ''].join(' ');
+    if (!/send|submit/i.test(hint)) return;
+    capturePrompt(composer?.isConnected ? composer : allEditables()[0]);
+  }, true);
+
+  document.addEventListener('copy', () => {
+    const text = String(getSelection()).trim();
+    if (text.length >= 20) aiSend({ type: 'ai_copy', t: Date.now(), site, text });
+  }, true);
+})();

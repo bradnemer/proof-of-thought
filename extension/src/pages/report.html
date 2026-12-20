@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof of Thought report</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <p class="kicker">Proof of Thought · prototype</p>
+      <h1 id="title">Loading…</h1>
+      <p class="meta" id="meta"></p>
+      <div class="bar" id="bar" role="img"></div>
+      <ul class="cats" id="cats"></ul>
+    </div>
+    <div class="panel">
+      <h2>How it was written</h2>
+      <p class="lead" id="story"></p>
+      <div class="actions">
+        <button class="btn primary" id="exportFull">Export full proof</button>
+        <button class="btn light" id="exportSummary">Export summary only</button>
+      </div>
+      <p class="small">The full proof includes your text, every edit and your AI chats, so a reader can recompute the figures. The summary holds only the figures and a fingerprint of the text.</p>
+      <p class="small" id="recording" hidden><span class="dot"></span> Still recording. This page updates as you write.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The text, coloured by origin</h2>
+    <p class="lead">Pick a category to see only that text. Hover a highlight to see which AI chat it came from.</p>
+    <div class="chips" id="chips"></div>
+    <div class="doc" id="doc"></div>
+  </div>
+</section>
+
+<section class="band zone">
+  <div class="wrap">
+    <h2>Timeline</h2>
+    <p class="lead">Words in the document against active writing time. Long breaks are squeezed out. Dots mark AI chats.</p>
+    <div class="tl"><svg id="chart" role="img" aria-label="Word count over writing time"></svg></div>
+    <div class="sess" id="sessions"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>AI chats</h2>
+    <p class="lead" id="ledgerLead">Each chat is counted by what it was for. Check the purpose: until you confirm it, the scores use a keyword guess.</p>
+    <p class="small" id="nanoState"></p>
+    <div class="scroll"><table id="ledger">
+      <thead><tr><th>When</th><th>Prompt</th><th>Purpose</th><th>In the text</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band zone">
+  <div class="wrap">
+    <h2>Writing signals</h2>
+    <p class="lead">How the text was produced. These describe the process; on their own they prove nothing.</p>
+    <div class="sig" id="signals"></div>
+  </div>
+</section>
+
+<section class="band integ">
+  <div class="wrap">
+    <div>
+      <h2>Is the record intact?</h2>
+      <p class="lead">Every event is hashed into the one before it, so changing or removing one breaks the chain. Exported proofs are signed with a key kept on this device.</p>
+      <div class="hash" id="head"></div>
+    </div>
+    <ul class="checks" id="checks"></ul>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap foot">
+    <p class="small">Everything on this page was computed in your browser from the record on this device.</p>
+    <button class="btn" id="delete">Delete this record</button>
+  </div>
+</section>
+<script type="module" src="report.js"></script>
+</body>
+</html>

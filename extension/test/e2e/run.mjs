@@ -1,0 +1,130 @@
+// End-to-end check: load the unpacked extension, record typing, a fake AI
+// chat, a paste of its reply, then read the report and export a proof.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(require('node:child_process').execSync('npm root -g').toString().trim() + '/playwright')); }
+import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import { serve } from './pages.js';
+
+const ext = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const shots = process.argv[2] || os.tmpdir();
+const server = await serve();
+const base = `http://localhost:${server.address().port}`;
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pot-'));
+const ctx = await chromium.launchPersistentContext(profile, {
+  headless: true,
+  channel: 'chromium',
+  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+  viewport: { width: 1280, height: 900 },
+  permissions: ['clipboard-read', 'clipboard-write'],
+});
+const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
+try {
+  let [sw] = ctx.serviceWorkers();
+  if (!sw) sw = await ctx.waitForEvent('serviceworker');
+  const extId = sw.url().split('/')[2];
+
+  const page = await ctx.newPage();
+  await page.goto(base + '/essay');
+  await page.click('#essay');
+  // Start recording the way the popup does.
+  const popup = await ctx.newPage();
+  await popup.goto(`chrome-extension://${extId}/src/pages/popup.html`);
+  const tabId = await popup.evaluate(async (u) => (await chrome.tabs.query({ url: u + '/*' }))[0].id, base);
+  const started = await popup.evaluate((tabId) => chrome.runtime.sendMessage({ type: 'start', tabId }), tabId);
+  if (!started.ok) throw new Error('start failed: ' + started.reason);
+  const proofId = started.proofId;
+
+  await page.bringToFront();
+  await page.click('#essay');
+  await page.keyboard.type('I grew up reading the police blotter at breakfast. ', { delay: 15 });
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('. ', { delay: 15 });
+
+  // Fake AI chat: an ideas prompt, then a drafting prompt whose reply is copied.
+  const chat = await ctx.newPage();
+  await chat.goto(base + '/__pot_ai/chat');
+  await chat.fill('#box', 'What are some examples of communities replacing papers?');
+  await chat.click('#send');
+  await chat.waitForTimeout(1500);
+  await chat.fill('#box', 'Write a summary of research on news deserts');
+  await chat.click('#send');
+  await chat.waitForTimeout(1500);
+
+  // Paste the AI reply's second sentence into the essay.
+  await page.bringToFront();
+  await page.click('#essay');
+  await page.keyboard.press('End');
+  await page.evaluate((t) => navigator.clipboard.writeText(t), 'Municipal borrowing costs tend to rise after a local paper closes, and fewer candidates run for office. ');
+  await page.keyboard.press('Control+V');
+  await page.keyboard.type('Libraries could host community reporters, so local news becomes something everyone owns.', { delay: 10 });
+  // Text changed by a script, with no input event: should count as unobserved.
+  await page.evaluate(() => { document.getElementById('essay').value += ' [added by script]'; });
+  await page.waitForTimeout(3500);
+
+  const report = await ctx.newPage();
+  await report.goto(`chrome-extension://${extId}/src/pages/report.html?id=${proofId}`);
+  await report.waitForSelector('#cats li');
+  await report.waitForTimeout(800);
+  const live = await page.inputValue('#essay');
+  const docText = await report.locator('#doc').innerText();
+  if (docText !== live) fail(`report text differs from page text:\n${JSON.stringify(docText)}\n${JSON.stringify(live)}`);
+  const cats = await report.locator('#cats li').allInnerTexts();
+  console.log(cats.map((c) => c.split('\n').slice(0, 2).join(' ')).join('\n'));
+  const meta = await report.locator('#meta').innerText();
+  console.log(meta);
+  const ledger = await report.locator('#ledger tbody tr').count();
+  if (ledger !== 2) fail('expected 2 AI chats in the ledger, got ' + ledger);
+  const checks = await report.locator('#checks li b').allInnerTexts();
+  console.log(checks.join(' | '));
+  if (!checks[0].includes('unaltered')) fail('chain not intact');
+
+  const spans = await report.locator('#doc span').evaluateAll((ns) => ns.map((n) => [n.dataset.c, n.textContent]));
+  const catOf = (needle) => spans.find(([, t]) => t.includes(needle))?.[0];
+  const pastes = await report.locator('.sg').nth(4).locator('.v').innerText();
+  if (pastes !== '1') fail('expected 1 paste, got ' + pastes);
+  if (catOf('Municipal') !== 'g') fail('pasted AI text should be g, is ' + catOf('Municipal'));
+  if (catOf('I grew up') !== 'h') fail('typed text should be h, is ' + catOf('I grew up'));
+  if (catOf('added by script') !== 'u') fail('script text should be u, is ' + catOf('added by script'));
+  if (catOf('community reporters') !== 'i') fail('inspired text should be i, is ' + catOf('community reporters'));
+  await report.screenshot({ path: path.join(shots, 'report.png'), fullPage: true });
+
+  // Confirm a label, then export and verify a full proof.
+  await report.locator('#ledger tbody tr').first().locator('select').selectOption('review');
+  await report.waitForTimeout(800);
+  const src = await report.locator('#ledger tbody tr').first().locator('.src').last().innerText();
+  if (!src.includes('Confirmed')) fail('label not confirmed: ' + src);
+  const proof = await report.evaluate(() => chrome.runtime.sendMessage({ type: 'sign', proofId: new URLSearchParams(location.search).get('id'), level: 'full' }));
+  const verify = await ctx.newPage();
+  await verify.goto(`chrome-extension://${extId}/src/pages/verify.html`);
+  const file = path.join(profile, 'proof.json');
+  fs.writeFileSync(file, JSON.stringify(proof.proof));
+  await verify.setInputFiles('#file', file);
+  await verify.fill('#text', live);
+  await verify.click('#go');
+  await verify.waitForSelector('.verdict');
+  const verdict = await verify.locator('.verdict').innerText();
+  console.log('verify:', verdict, '|', (await verify.locator('li b').allInnerTexts()).join(' | '));
+  if (!verdict.includes('checks out') || verdict.includes('not')) fail('proof did not verify');
+  await verify.screenshot({ path: path.join(shots, 'verify.png'), fullPage: true });
+
+  // Tampered proof must fail.
+  proof.proof.summary.shares.h += 5;
+  fs.writeFileSync(file, JSON.stringify(proof.proof));
+  await verify.setInputFiles('#file', file);
+  await verify.click('#go');
+  await verify.waitForTimeout(300);
+  if (!(await verify.locator('.verdict').innerText()).includes('does not')) fail('tampered proof passed');
+
+  await popup.reload();
+  await popup.waitForTimeout(300);
+  await popup.screenshot({ path: path.join(shots, 'popup.png') });
+  console.log(process.exitCode ? 'E2E FAILED' : 'E2E PASSED');
+} finally {
+  await ctx.close();
+  server.close();
+}

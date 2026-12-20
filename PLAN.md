@@ -92,6 +92,9 @@ From the [UX options canvas](https://claude.ai/artifact/KcTrd4dvTZwbWSG3HTCoY8):
 
 ## Next steps
 
+Steps 1, 2, 3 and 5 are built in the `extension/` prototype, along with signing and offline verification from step 6. EmbeddingGemma (step 4), timestamping and sharing links are still to do. The README lists the prototype's limits.
+
+
 1. Extension skeleton: capture in plain text areas and content-editable editors, local event log, hash chain.
 2. AI tool detection and paste matching.
 3. Gemini Nano chat-purpose suggestion with the manual fallback.
