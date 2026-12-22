@@ -4,6 +4,7 @@ import { canonical, verifyChain, sha256Hex } from './chain.js';
 import { replay } from './replay.js';
 import { classify, CATEGORIES } from './classify.js';
 import { signals } from './signals.js';
+import { checkToken } from './tsa.js';
 
 export const FORMAT = 'proof-of-thought/0.1';
 
@@ -62,7 +63,7 @@ function fromB64(s) {
 }
 
 export function signedPart(proof) {
-  return canonical({ format: proof.format, level: proof.level, doc: proof.doc, summary: proof.summary, chain: proof.chain, createdAt: proof.createdAt });
+  return canonical({ format: proof.format, level: proof.level, doc: proof.doc, summary: proof.summary, chain: proof.chain, timestamps: proof.timestamps || [], createdAt: proof.createdAt });
 }
 
 export async function signProof(proof, privateKey, publicKeyJwk) {
@@ -71,7 +72,8 @@ export async function signProof(proof, privateKey, publicKeyJwk) {
 }
 
 // Returns a list of checks, each { ok, label, detail }, plus an overall verdict.
-export async function verifyProof(proof, liveText) {
+// roots: the pinned timestamp roots (see roots.js).
+export async function verifyProof(proof, liveText, { roots = [] } = {}) {
   const checks = [];
   const add = (ok, label, detail) => checks.push({ ok, label, detail });
   if (proof.format !== FORMAT) add(false, 'Unknown format', String(proof.format));
@@ -92,7 +94,7 @@ export async function verifyProof(proof, liveText) {
       add(same, same ? 'Figures recomputed and match' : 'Figures do not match the record', same ? 'Replaying every event gives the same breakdown' : 'The summary was not produced from these events.');
     }
   } else {
-    add(true, 'Summary only', 'The writer shared the summary without the event record, so the figures cannot be recomputed.');
+    add(true, 'Summary card', 'The figures are as signed on the writer\u2019s device. The full proof file lets a reader recompute them from every edit.');
   }
   if (typeof liveText === 'string' && liveText.length) {
     const h = await sha256Hex(liveText);
@@ -100,11 +102,54 @@ export async function verifyProof(proof, liveText) {
     add(same, same ? 'Text matches the proof' : 'Text differs from the proof', same ? 'The text you pasted is exactly the signed version' : 'The pasted text is not the text this proof covers.');
   }
   add(proof.summary.observed >= 95, `${proof.summary.observed}% observed while written`, proof.summary.observed >= 95 ? 'Nearly all text has a keystroke trail' : 'Some text appeared while nothing was recording.');
-  add(false, 'Not timestamped', 'This prototype does not yet send hashes to a timestamp service.');
+  const stamped = await checkStamps(proof, roots, add);
   const fatal = checks.some((c) => !c.ok && /Signature invalid|Record broken|do not match|Unknown format|could not be checked/.test(c.label));
-  return { ok: !fatal, checks };
+  return { ok: !fatal, checks, stamped };
 }
 
 export function keyId(jwk) {
   return (jwk.x || '').slice(0, 4) + '\u2026' + (jwk.y || '').slice(-4);
+}
+
+const day = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// Each timestamp covers the chain head at one moment. The last one should
+// cover the head the proof states; earlier ones show the record grew over time.
+async function checkStamps(proof, roots, add) {
+  const stamps = proof.timestamps || [];
+  if (!stamps.length) {
+    add(false, 'Not timestamped', 'Nothing shows when this was written. The writer may have turned timestamps off, or the service could not be reached.');
+    return null;
+  }
+  const heads = proof.level === 'full' ? new Map((proof.events || []).map((e) => [e.h, e.i + 1])) : null;
+  let final = null;
+  const earlier = [];
+  for (const st of stamps) {
+    const r = await checkToken(st.token, st.head, { roots, extra: st.certs || [] });
+    const linked = st.head === proof.chain.head || (heads && heads.get(st.head) === st.index);
+    if (st.head === proof.chain.head) final = r;
+    else earlier.push({ r, linked });
+  }
+  let stamped = null;
+  if (!final) {
+    add(false, 'Final record not timestamped', 'The latest timestamp covers an earlier state of the record.');
+  } else if (!final.ok) {
+    add(false, 'Timestamp invalid', final.reason);
+  } else if (!final.trusted) {
+    add(false, `Timestamp from an unrecognised service: ${final.service}`, `Says ${day(final.time)}. This checker does not recognise the service, so the date is not confirmed.`);
+  } else {
+    stamped = final.time;
+    add(true, `Timestamped ${day(final.time)}`, `By ${final.service}. The record existed in this form by then.`);
+  }
+  if (earlier.length) {
+    if (!heads) {
+      add(true, `${earlier.length} earlier session timestamp${earlier.length === 1 ? '' : 's'}`, 'They can be linked to this record only with the full proof file.');
+    } else {
+      const good = earlier.filter((e) => e.linked && e.r.ok && e.r.trusted);
+      const times = good.map((e) => e.r.time).sort((a, b) => a - b);
+      const ok = good.length === earlier.length;
+      add(ok, `${good.length} of ${earlier.length} session timestamps confirmed`, times.length ? `From ${day(times[0])} to ${day(times[times.length - 1])}: the record grew over time.` : 'None could be confirmed.');
+    }
+  }
+  return stamped;
 }

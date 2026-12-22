@@ -1,5 +1,6 @@
 import { verifyProof } from '../core/proof.js';
 import { CATEGORIES } from '../core/classify.js';
+import { TRUSTED_ROOTS } from '../core/roots.js';
 
 const NAMES = { h: 'Human written', s: 'AI spell-checked', f: 'AI fact-checked', r: 'AI reviewed', i: 'AI-inspired', g: 'AI-generated', p: 'Pasted from elsewhere', u: 'Unobserved' };
 const $ = (id) => document.getElementById(id);
@@ -26,7 +27,7 @@ $('go').addEventListener('click', async () => {
     return;
   }
   const text = $('text').value;
-  const r = await verifyProof(proof, text.length ? text : undefined);
+  const r = await verifyProof(proof, text.length ? text : undefined, { roots: TRUSTED_ROOTS });
   out.append(make('p', 'verdict' + (r.ok ? '' : ' bad'), r.ok ? 'The proof checks out.' : 'This proof does not check out.'));
   const s = proof.summary;
   if (s?.shares) {

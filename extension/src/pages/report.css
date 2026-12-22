@@ -74,4 +74,7 @@ td .src button{all:unset;cursor:pointer;color:var(--h);text-decoration:underline
 .btn.light{background:transparent}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 
+.sharebox{background:var(--zone);border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.sharebox label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.sharebox input{width:100%;min-height:36px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:13px;margin-bottom:10px}
 @media(max-width:860px){.hero .wrap,.integ .wrap{grid-template-columns:minmax(0,1fr)}}

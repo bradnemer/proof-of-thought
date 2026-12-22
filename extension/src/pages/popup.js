@@ -58,9 +58,12 @@ $('toggle').addEventListener('click', async () => {
 });
 $('report').addEventListener('click', () => chrome.tabs.create({ url: reportUrl(here.id) }));
 $('nano').addEventListener('change', (e) => setSettings({ nano: e.target.checked }));
+$('stamps').addEventListener('change', (e) => setSettings({ timestamps: e.target.checked }));
 
 (async () => {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  $('nano').checked = (await getSettings()).nano;
+  const settings = await getSettings();
+  $('nano').checked = settings.nano;
+  $('stamps').checked = settings.timestamps;
   render();
 })();

@@ -1,0 +1,32 @@
+body{background:var(--zone);min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:clamp(20px,5vw,48px) 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px -30px #0006}
+.top{background:var(--band);color:#fff;padding:24px 26px 22px}
+.kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b9c5ea;margin-bottom:8px}
+.top h1{font-size:clamp(24px,4vw,32px)}
+.verdict{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600;color:#dfe5fb;font-size:15px}
+.verdict i{width:10px;height:10px;border-radius:50%;background:#2bb07f;flex:none}
+.verdict.warn i{background:#e9a92a}
+.verdict.bad i{background:var(--accent)}
+.body{padding:22px 26px 26px}
+.bar{display:flex;height:18px;border-radius:6px;overflow:hidden;margin-bottom:14px;background:var(--zone)}
+.bar span{display:block;height:100%}
+.cats{list-style:none;margin:0 0 18px;padding:0}
+.cats li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.cats i{width:12px;height:12px;border-radius:3px}
+.cats em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-bottom:18px}
+.facts div{background:var(--zone);border-radius:10px;padding:10px 12px}
+.facts b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--soft)}
+h2{font-size:16px;margin:18px 0 6px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.checks b{display:block}
+.checks li.ok b::before{content:"\2713  ";color:#1f8a5d}
+.checks li.no b::before{content:"\26A0  ";color:#b7791f}
+.checks span{color:var(--soft)}
+textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);margin-top:6px}
+.match{margin-top:8px;font-weight:600}
+.note{font-size:13.5px;color:var(--soft);margin-top:18px}
+.empty{background:var(--panel);border-radius:16px;padding:26px}

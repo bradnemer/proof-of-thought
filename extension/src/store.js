@@ -1,7 +1,7 @@
 // Storage layout in chrome.storage.local:
 //   proofs              { [id]: meta }   one entry per recorded document
 //   ev:<id>:<n>         events n*200 .. n*200+199 of a proof
-//   settings            { nano: boolean }
+//   settings            { nano, timestamps, tsaUrl (tests only) }
 //   deviceKey           { publicJwk, privateJwk }
 // Only the service worker writes events, so the hash chain has one writer.
 
@@ -28,7 +28,7 @@ export async function getEvents(id) {
 }
 
 export async function getSettings() {
-  return { nano: true, ...((await local().get('settings')).settings || {}) };
+  return { nano: true, timestamps: true, ...((await local().get('settings')).settings || {}) };
 }
 
 export async function setSettings(patch) {

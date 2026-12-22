@@ -21,10 +21,19 @@
       <h2>How it was written</h2>
       <p class="lead" id="story"></p>
       <div class="actions">
-        <button class="btn primary" id="exportFull">Export full proof</button>
-        <button class="btn light" id="exportSummary">Export summary only</button>
+        <button class="btn primary" id="share">Share summary card</button>
+        <button class="btn light" id="exportFull">Export full proof file</button>
       </div>
-      <p class="small">The full proof includes your text, every edit and your AI chats, so a reader can recompute the figures. The summary holds only the figures and a fingerprint of the text.</p>
+      <div class="sharebox" id="sharebox" hidden>
+        <label for="link">Card link</label>
+        <input id="link" readonly>
+        <div class="actions">
+          <button class="btn primary" id="copy">Copy link</button>
+          <button class="btn light" id="preview">Preview card</button>
+        </div>
+        <p class="small" id="shareNote"></p>
+      </div>
+      <p class="small">The card link holds the figures, your title and a fingerprint of the text, never the text itself. It is checked in the reader's browser; no server stores it. The full proof file also holds your text, every edit and your AI chats, so a reader can recompute the figures.</p>
       <p class="small" id="recording" hidden><span class="dot"></span> Still recording. This page updates as you write.</p>
     </div>
   </div>

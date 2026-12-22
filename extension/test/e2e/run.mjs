@@ -7,7 +7,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { serve } from './pages.js';
+import { serve, stamped } from './pages.js';
 
 const ext = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const shots = process.argv[2] || os.tmpdir();
@@ -33,6 +33,8 @@ try {
   // Start recording the way the popup does.
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${extId}/src/pages/popup.html`);
+  // Send timestamps to the local test service instead of DigiCert.
+  await popup.evaluate((url) => chrome.storage.local.set({ settings: { nano: true, timestamps: true, tsaUrl: url } }), base + '/tsa');
   const tabId = await popup.evaluate(async (u) => (await chrome.tabs.query({ url: u + '/*' }))[0].id, base);
   const started = await popup.evaluate((tabId) => chrome.runtime.sendMessage({ type: 'start', tabId }), tabId);
   if (!started.ok) throw new Error('start failed: ' + started.reason);
@@ -119,6 +121,36 @@ try {
   await verify.click('#go');
   await verify.waitForTimeout(300);
   if (!(await verify.locator('.verdict').innerText()).includes('does not')) fail('tampered proof passed');
+
+  // Share a summary card: signed, timestamped, carried in the link.
+  await report.bringToFront();
+  await report.click('#share');
+  await report.waitForSelector('#sharebox:not([hidden])');
+  const link = await report.inputValue('#link');
+  console.log('card link:', link.length, 'characters;', stamped.length, 'timestamp requests');
+  if (!/^https:\/\/bradnemer\.github\.io\/proof-of-thought\/card\/#p=[A-Za-z0-9_-]+$/.test(link)) fail('bad card link ' + link.slice(0, 80));
+  if (!stamped.length) fail('no timestamp was requested');
+  const stampCheck = await report.locator('#checks li b').allInnerTexts();
+  if (!stampCheck.some((t) => /^Timestamped \d+ time/.test(t))) fail('report does not show the timestamp: ' + stampCheck.join(' | '));
+  // Open the card the way a reader would: the repository's static page, no extension code involved.
+  const reader = await ctx.newPage();
+  await reader.goto(base + '/card/' + link.slice(link.indexOf('#')));
+  await reader.waitForSelector('.card');
+  const cardText = await reader.locator('.card').innerText();
+  if (!cardText.includes('Test essay')) fail('card has no title');
+  if (!/Human written\s+\d+%/.test(cardText)) fail('card has no breakdown');
+  const cardChecks = await reader.locator('.checks li b').allInnerTexts();
+  console.log('card:', (await reader.locator('.verdict').innerText()), '|', cardChecks.join(' | '));
+  if (!cardChecks.includes('Signature valid')) fail('card signature not valid');
+  if (!cardChecks.some((t) => /unrecognised service: Test Timestamp Service/.test(t))) fail('test timestamp should be valid but unrecognised');
+  await reader.fill('textarea', live);
+  await reader.waitForTimeout(200);
+  const match = await reader.locator('.match').innerText();
+  if (!match.includes('Exactly')) fail('pasted text did not match: ' + match);
+  await reader.screenshot({ path: path.join(shots, 'card.png'), fullPage: true });
+  await reader.goto(base + '/card/#p=broken');
+  await reader.waitForTimeout(300);
+  if (!(await reader.locator('main').innerText()).includes('damaged')) fail('broken link not reported');
 
   await popup.reload();
   await popup.waitForTimeout(300);

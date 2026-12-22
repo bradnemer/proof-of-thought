@@ -4,7 +4,9 @@
 import { seal, GENESIS } from './core/chain.js';
 import { replay } from './core/replay.js';
 import { summarizeWithHash, signProof, FORMAT } from './core/proof.js';
-import { CHUNK, getProofs, getMeta, getEvents } from './store.js';
+import { CHUNK, getProofs, getMeta, getEvents, getSettings } from './store.js';
+import { buildRequest, tokenFromResponse, checkToken, missingIssuerUrls, b64 } from './core/tsa.js';
+import { TIMESTAMP_SERVICES, TRUSTED_ROOTS } from './core/roots.js';
 
 const local = () => chrome.storage.local;
 
@@ -87,9 +89,12 @@ async function buildProof(id, level) {
   const proof = {
     format: FORMAT,
     level,
-    doc: { title: meta.title, host: meta.host },
+    // A summary card names only the title; the full proof also names the site.
+    doc: level === 'full' ? { title: meta.title, host: meta.host } : { title: meta.title },
     summary,
     chain: { head: meta.head || GENESIS, count: meta.count },
+    // Summary cards carry only the stamp of the final record, to keep links short.
+    timestamps: (meta.stamps || []).filter((st) => level === 'full' || st.head === meta.head),
     createdAt: new Date().toISOString(),
   };
   const { privateKey, publicJwk } = await deviceKey();
@@ -97,6 +102,85 @@ async function buildProof(id, level) {
   if (level === 'full') signed.events = events;
   return signed;
 }
+
+// ---------- timestamps ----------
+// Only a hash of the record goes to the timestamp service, once per writing
+// session and at export. Nothing about the text can be read from it.
+
+const stamping = new Map();
+
+function stamp(id) {
+  if (!stamping.has(id)) stamping.set(id, stampNow(id).finally(() => stamping.delete(id)));
+  return stamping.get(id);
+}
+
+async function stampNow(id) {
+  const settings = await getSettings();
+  if (settings.timestamps === false) return null;
+  const meta = await getMeta(id);
+  if (!meta || !meta.count) return null;
+  const done = (meta.stamps || []).find((st) => st.head === meta.head);
+  if (done) return done;
+  const head = meta.head;
+  const index = meta.count;
+  const services = settings.tsaUrl ? [{ name: 'Test service', url: settings.tsaUrl }] : TIMESTAMP_SERVICES;
+  let error = 'No timestamp service answered';
+  for (const svc of services) {
+    try {
+      const res = await fetch(svc.url, { method: 'POST', headers: { 'content-type': 'application/timestamp-query' }, body: buildRequest(head) });
+      if (!res.ok) throw new Error(`${svc.name} answered ${res.status}`);
+      const token = b64(tokenFromResponse(new Uint8Array(await res.arrayBuffer())));
+      // Fetch issuer certificates the token leaves out, so the chain can be
+      // checked offline later.
+      const certs = [];
+      const tried = new Set();
+      for (let round = 0; round < 3; round++) {
+        const urls = (await missingIssuerUrls(token, certs, TRUSTED_ROOTS)).filter((u) => !tried.has(u));
+        if (!urls.length) break;
+        for (const u of urls) {
+          tried.add(u);
+          try {
+            const res = await fetch(u);
+            if (res.ok) certs.push(b64(new Uint8Array(await res.arrayBuffer())));
+          } catch {
+            // Without it the stamp is kept, but checkers may not recognise the service.
+          }
+        }
+      }
+      const check = await checkToken(token, head, { roots: TRUSTED_ROOTS, extra: certs });
+      if (!check.ok) throw new Error(check.reason);
+      const entry = { head, index, t: Date.now(), service: check.service, token, certs };
+      await serial(async () => {
+        const m = await getMeta(id);
+        if (!m) return;
+        m.stamps = [...(m.stamps || []), entry];
+        delete m.stampError;
+        await saveMeta(m);
+      });
+      return entry;
+    } catch (e) {
+      error = String(e?.message || e);
+    }
+  }
+  await serial(async () => {
+    const m = await getMeta(id);
+    if (!m) return;
+    m.stampError = error;
+    await saveMeta(m);
+  });
+  return null;
+}
+
+// A session that ends without Stop (tab closed, computer asleep) is stamped
+// once it has been quiet for ten minutes.
+chrome.alarms.create('stamp', { periodInMinutes: 5 });
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== 'stamp') return;
+  for (const m of Object.values(await getProofs())) {
+    const quiet = Date.now() - m.updatedAt > 10 * 60 * 1000;
+    if (m.count && quiet && !(m.stamps || []).some((st) => st.head === m.head)) await stamp(m.id);
+  }
+});
 
 async function tabSend(tabId, msg) {
   try {
@@ -117,6 +201,8 @@ const handlers = {
 
   // Content script attached to the editor: mark a new writing session.
   async attach(msg, sender) {
+    // A new session starts: stamp where the last one ended.
+    stamp(msg.proofId);
     return serial(() => append(msg.proofId, [{ type: 'start', t: Date.now(), url: sender.tab?.url, title: sender.tab?.title }]).then(() => ({ ok: true })));
   },
 
@@ -178,6 +264,9 @@ const handlers = {
       meta.recording = false;
       await saveMeta(meta);
       return { ok: true };
+    }).then((r) => {
+      stamp(msg.proofId);
+      return r;
     });
   },
 
@@ -198,6 +287,7 @@ const handlers = {
   async sign(msg) {
     // Wait for queued writes so the proof covers every event received.
     await serial(() => null);
+    await stamp(msg.proofId);
     return { ok: true, proof: await buildProof(msg.proofId, msg.level === 'summary' ? 'summary' : 'full') };
   },
 };

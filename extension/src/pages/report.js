@@ -5,6 +5,7 @@ import { signals, timeline, clockAt } from '../core/signals.js';
 import { summarize } from '../core/proof.js';
 import { verifyChain, sha256Hex } from '../core/chain.js';
 import { LABELS, NANO_SYSTEM_PROMPT, NANO_SCHEMA } from '../core/labels.js';
+import { encodeCard } from '../core/link.js';
 
 const CAT = {
   h: ['Human written', 'Typed by the writer with no AI chat behind it.'],
@@ -271,7 +272,18 @@ async function renderIntegrity() {
   checks.push([match === rep.checks.length, `${match} of ${rep.checks.length} snapshots match`, 'Every 30 seconds the page\u2019s actual text is fingerprinted. Replaying the edits must give the same text.']);
   checks.push([!rep.errors.length, rep.errors.length ? `${rep.errors.length} edits did not fit` : 'Every edit replays cleanly', rep.errors.length ? 'Some edits did not match the text at that point.' : 'The final text is rebuilt from the first keystroke.']);
   checks.push([sum.observed >= 95, `${sum.observed}% observed while written`, sum.observed >= 95 ? 'Nearly all text has a keystroke trail.' : 'Some text appeared while nothing was recording.']);
-  checks.push([false, 'Not timestamped', 'This prototype does not yet send hashes to a timestamp service, so it cannot show when the writing happened.']);
+  const stamps = meta.stamps || [];
+  const settings = await getSettings();
+  const last = stamps[stamps.length - 1];
+  const when = (t) => new Date(t).toLocaleString();
+  if (stamps.length) {
+    const current = last.head === meta.head;
+    checks.push([current, `Timestamped ${stamps.length} time${stamps.length === 1 ? '' : 's'}`, `Last by ${last.service}, ${when(last.t)}.${current ? '' : ' Newer writing will be stamped when this session ends or you share.'} Only a fingerprint of the record was sent.`]);
+  } else if (settings.timestamps === false) {
+    checks.push([false, 'Timestamps are off', 'Turn them on in the extension menu so proofs can show when you wrote.']);
+  } else {
+    checks.push([false, 'Not timestamped yet', meta.stampError ? `The timestamp service could not be reached (${meta.stampError}). It will be tried again.` : 'A fingerprint of the record is timestamped when a session ends or you share.']);
+  }
   $('head').textContent = 'Chain head ' + (meta.head || '');
   $('checks').replaceChildren(...checks.map(([ok, b, s]) => {
     const li = el('li', {});
@@ -293,7 +305,27 @@ async function exportProof(level) {
 }
 
 $('exportFull').addEventListener('click', () => exportProof('full'));
-$('exportSummary').addEventListener('click', () => exportProof('summary'));
+let cardHash = '';
+$('share').addEventListener('click', async () => {
+  $('share').disabled = true;
+  $('share').textContent = 'Signing\u2026';
+  const r = await chrome.runtime.sendMessage({ type: 'sign', proofId: id, level: 'summary' });
+  $('share').disabled = false;
+  $('share').textContent = 'Share summary card';
+  if (!r?.ok) return alert('Could not sign the card: ' + (r?.reason || 'unknown error'));
+  const link = await encodeCard(r.proof);
+  cardHash = link.slice(link.indexOf('#'));
+  $('link').value = link;
+  $('sharebox').hidden = false;
+  $('shareNote').textContent = `${Math.round(link.length / 100) / 10} KB link. ` + (r.proof.timestamps?.length ? 'Timestamped.' : 'Not timestamped: the timestamp service could not be reached or timestamps are off.');
+  load();
+});
+$('copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText($('link').value);
+  $('copy').textContent = 'Copied';
+  setTimeout(() => ($('copy').textContent = 'Copy link'), 1500);
+});
+$('preview').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/card.html') + cardHash }));
 $('delete').addEventListener('click', async () => {
   if (!confirm('Delete this record from this device? Exported proofs keep working.')) return;
   await chrome.runtime.sendMessage({ type: 'remove', proofId: id });
