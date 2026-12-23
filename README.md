@@ -35,6 +35,7 @@ Summary card links point to `https://bradnemer.github.io/proof-of-thought/card/`
 - Uses Chrome's built-in Gemini Nano, where available, to suggest what each chat was for. The scores change only when the writer confirms a purpose.
 - Hash-chains every event, fingerprints the live text every 30 seconds, and signs exported proofs with a key made on the device. A checker replays a full proof and recomputes the figures.
 - Timestamps the record at the end of each writing session (on Stop, when a new session starts, or after 10 quiet minutes) and when you share. Each timestamp is a standard RFC 3161 token. The card page checks it offline, and the service's certificate chain must end at a pinned root (DigiCert Trusted Root G4).
+- Makes a replay video to post publicly, for example on YouTube. The video shows the text being written, coloured by origin, with markers where AI chats happened. It ends with the summary and a QR code that opens the signed card. YouTube's publish date then gives a public date that the writer cannot change. The video shows the whole text, so it is only for writing that will be published anyway. AI prompts and replies are never shown.
 - Packs a signed summary card into a link of a few kilobytes. The card page checks the signature and timestamp in the reader's browser, and the reader can paste the text to check it is the version the card covers.
 
 ### Prototype limits
@@ -46,12 +47,16 @@ Summary card links point to `https://bradnemer.github.io/proof-of-thought/card/`
 - **Reply capture is generic.** A reply is the text that appears on the chat page after a prompt. Site-specific adapters would be more precise. Copy buttons on chat sites are not seen, but pasting their text is still matched against the reply.
 - **The signing key can be exported.** It is kept in extension storage. The product should use a non-extractable key.
 - **One text box per page** is recorded.
+- **Replay videos are recorded in real time.** A video takes as long to make as it lasts: 30 seconds to under 2 minutes. Video cards leave out the timestamp to fit in a QR code.
+- **The QR code has not been tried with a phone camera on a YouTube upload.** It is decoded in the tests at full resolution. It has about 9 pixels per module at 1080p, which should survive YouTube's compression, but this is unconfirmed.
 
 ### Tests
 
 ```bash
-cd extension && npm test
+cd extension && npm install && npm test
 ```
+
+`npm install` fetches one test-only package (`jsqr`, to read the QR code in the video); the extension itself has no dependencies to install.
 
 The end-to-end test loads the extension into Chromium with Playwright, records a session on a local test page with a fake AI chat, and checks the report and a signed proof:
 

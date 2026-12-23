@@ -76,7 +76,7 @@ function empty(message) {
 }
 
 async function start() {
-  if (!/[#&]p=/.test(location.hash)) return empty('Open a summary card link to see its proof here.');
+  if (!/[#&][pq]=/.test(location.hash)) return empty('Open a summary card link to see its proof here.');
   try {
     await show(await decodeCard(location.hash));
   } catch (e) {

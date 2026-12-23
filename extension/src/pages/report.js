@@ -305,6 +305,7 @@ async function exportProof(level) {
 }
 
 $('exportFull').addEventListener('click', () => exportProof('full'));
+$('video').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL(`src/pages/video.html?id=${id}`) }));
 let cardHash = '';
 $('share').addEventListener('click', async () => {
   $('share').disabled = true;

@@ -152,6 +152,48 @@ try {
   await reader.waitForTimeout(300);
   if (!(await reader.locator('main').innerText()).includes('damaged')) fail('broken link not reported');
 
+  // Replay video: draw key frames, scan the QR code, then record a short video.
+  const video = await ctx.newPage();
+  await video.goto(`chrome-extension://${extId}/src/pages/video.html?id=${proofId}&seconds=4`);
+  await video.waitForFunction(() => window.__pot?.ready());
+  const timing = await video.evaluate(() => window.__pot.frame(1));
+  await video.locator('canvas').screenshot({ path: path.join(shots, 'video-intro.png') });
+  await video.evaluate((t) => window.__pot.frame(t), timing.intro + timing.body * 0.6);
+  await video.locator('canvas').screenshot({ path: path.join(shots, 'video-replay.png') });
+  await video.evaluate((t) => window.__pot.frame(t), timing.intro + timing.body + 2);
+  const shot = path.join(shots, 'video-outro.png');
+  await video.locator('canvas').screenshot({ path: shot });
+  // Read the QR code from the canvas pixels at full resolution.
+  const px = await video.evaluate(() => {
+    const c = document.getElementById('canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    return { w: d.width, h: d.height, data: Array.from(d.data) };
+  });
+  const jsQR = require(path.join(ext, 'node_modules/jsqr'));
+  const qr = jsQR(Uint8ClampedArray.from(px.data), px.w, px.h);
+  if (!qr) fail('QR code in the video could not be read');
+  else {
+    console.log('video QR:', qr.data.length, 'characters; matches the page link:', qr.data === timing.link);
+    if (qr.data !== timing.link) fail('QR does not hold the card link');
+    // The QR's card opens and checks out on the static page.
+    const qrCard = await ctx.newPage();
+    await qrCard.goto(base + '/card/' + qr.data.slice(qr.data.indexOf('#')));
+    await qrCard.waitForSelector('.card');
+    const qrChecks = await qrCard.locator('.checks li b').allInnerTexts();
+    console.log('video card:', qrChecks.join(' | '));
+    if (!qrChecks.includes('Signature valid')) fail('video card signature invalid');
+    if (!(await qrCard.locator('.checks').innerText()).includes('replay video')) fail('video card should mention the video');
+  }
+  await video.click('#make');
+  await video.waitForSelector('#result:not([hidden])', { timeout: 60000 });
+  const size = +(await video.locator('#download').getAttribute('data-size'));
+  const name = await video.locator('#download').getAttribute('download');
+  console.log('video file:', name, size, 'bytes');
+  if (!(size > 20000)) fail('video file too small');
+  const desc = await video.inputValue('#ytDesc');
+  if (!/#q=[A-Z2-7]+/.test(desc)) fail('description lacks the card link');
+  if (desc.length > 5000) fail('description longer than YouTube allows: ' + desc.length);
+
   await popup.reload();
   await popup.waitForTimeout(300);
   await popup.screenshot({ path: path.join(shots, 'popup.png') });

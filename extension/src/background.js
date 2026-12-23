@@ -82,19 +82,28 @@ async function deviceKey() {
   return { privateKey: pair.privateKey, publicJwk };
 }
 
-async function buildProof(id, level) {
+async function buildProof(id, level, { video = false } = {}) {
   const meta = await getMeta(id);
   const events = await getEvents(id);
   const summary = await summarizeWithHash(events);
+  if (video) {
+    // The card page shows shares, not raw counts or signal details; leaving
+    // them out keeps the QR code small enough to scan from a video.
+    delete summary.counts;
+    delete summary.signals;
+  }
   const proof = {
     format: FORMAT,
     level,
     // A summary card names only the title; the full proof also names the site.
-    doc: level === 'full' ? { title: meta.title, host: meta.host } : { title: meta.title },
+    // A video card says it came from a video, so checkers can point readers to
+    // the video's publish date in place of a timestamp.
+    doc: level === 'full' ? { title: meta.title, host: meta.host } : video ? { title: meta.title, via: 'video' } : { title: meta.title },
     summary,
     chain: { head: meta.head || GENESIS, count: meta.count },
     // Summary cards carry only the stamp of the final record, to keep links short.
-    timestamps: (meta.stamps || []).filter((st) => level === 'full' || st.head === meta.head),
+    // Video cards carry none, so the card fits in a QR code.
+    timestamps: video ? [] : (meta.stamps || []).filter((st) => level === 'full' || st.head === meta.head),
     createdAt: new Date().toISOString(),
   };
   const { privateKey, publicJwk } = await deviceKey();
@@ -288,7 +297,7 @@ const handlers = {
     // Wait for queued writes so the proof covers every event received.
     await serial(() => null);
     await stamp(msg.proofId);
-    return { ok: true, proof: await buildProof(msg.proofId, msg.level === 'summary' ? 'summary' : 'full') };
+    return { ok: true, proof: await buildProof(msg.proofId, msg.level === 'summary' || msg.video ? 'summary' : 'full', { video: !!msg.video }) };
   },
 };
 

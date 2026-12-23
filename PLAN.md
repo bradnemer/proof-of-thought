@@ -6,7 +6,7 @@ Proof of Thought is a browser extension that records how a piece of writing was 
 
 - **Who it's for:** individual writers (bloggers, journalists, freelancers). Classrooms and publications come later.
 - **Editors:** plain text boxes and rich text editors. Google Docs is left out for now.
-- **What a reader sees:** a summary card, shared as a self-contained link or as a proof file.
+- **What a reader sees:** a summary card, shared as a self-contained link or as a proof file. Writers can also post a replay video that ends with the card's QR code.
 - **Server:** none of our own. Summary cards travel inside the link and are checked on a static page. Timestamps send a hash only, once per writing session.
 
 ## What it measures
@@ -84,6 +84,7 @@ The first release runs without a server we operate, so there is nothing of the w
 - **Summary card links.** The extension signs the summary, compresses it and puts it after the `#` in a link to a static checking page. Browsers do not send that part of a link to the website, so the page's host sees only that someone opened it. The page checks the signature and timestamp in the reader's browser. Readers do not need the extension. The page can be hosted as plain files, for example on GitHub Pages from this repository.
 - **What this gives up.** Links are long (several kilobytes, mostly the timestamp's certificates). A card cannot be withdrawn once the link is shared. There are no view counts.
 - **Timestamps.** The extension sends only a SHA-256 hash of the record to a public RFC 3161 timestamp service (DigiCert's by default). The hash reveals nothing about the text. The service does see the writer's internet address and when they finished a session, which is why stamps are sent per session and not every few minutes. The service's certificate chain is checked against root certificates pinned in the extension and the checking page.
+- **Replay video.** For writing that will be published anyway, the extension can make a sped-up replay video for YouTube or similar. It ends with the summary and a QR code holding a compact signed card. The platform's publish date is a public date the writer cannot change, which stands in for a timestamp. The video publishes the whole text and how it was written; AI prompts and replies are shown only as markers. A video is evidence for people to watch; only the signed card it links to can be checked.
 - **Proof files.** A writer can send the full proof file instead. A reader checks it with the extension's checking page, which replays every event.
 - **Later, if needed.** Assignment links for teachers and editors, and short links, would need a small server. Neither is needed for individual writers.
 

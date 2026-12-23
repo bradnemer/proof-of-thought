@@ -187,3 +187,31 @@ test('a signed full proof verifies, and tampering is caught', async () => {
   const otherText = await verifyProof(proof, text + ' extra');
   assert.ok(otherText.checks.some((c) => c.label === 'Text differs from the proof'));
 });
+
+import { prepare, opsAt, Player, wrap } from '../src/core/film.js';
+import { timeline, clockAt } from '../src/core/signals.js';
+
+test('the replay video model rebuilds the text and its colours', () => {
+  const { evs } = scenario();
+  const r = replay(evs);
+  const c = classify(r, evs);
+  const film = prepare(r, c, timeline(r), clockAt);
+  const p = new Player(film).seek(opsAt(film, 1));
+  assert.equal(p.text, r.text);
+  assert.equal(p.cats[r.text.indexOf('Municipal')], 'g');
+  assert.equal(p.cats[r.text.indexOf('I grew up')], 'h');
+  // Seeking backwards starts again and lands on the same state.
+  const half = opsAt(film, 0.5);
+  const a = new Player(film).seek(half).text;
+  assert.equal(p.seek(half).text, a);
+  assert.ok(half > 0 && half < r.ops.length);
+  assert.equal(film.chats.length, 3);
+});
+
+test('wrapping breaks at spaces and keeps every character', () => {
+  const text = 'one two three four five six\nseven';
+  const lines = wrap(text, 10);
+  // A line may end in one space past the width; it is invisible.
+  assert.ok(lines.every(([a, b]) => text.slice(a, b).replace(/ $/, '').length <= 10));
+  assert.equal(lines.map(([a, b]) => text.slice(a, b)).join('').replace(/\n/g, ''), text.replace(/\n/g, ''));
+});

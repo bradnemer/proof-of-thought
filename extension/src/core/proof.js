@@ -68,7 +68,9 @@ export function signedPart(proof) {
 
 export async function signProof(proof, privateKey, publicKeyJwk) {
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, new TextEncoder().encode(signedPart(proof)));
-  return { ...proof, signature: { alg: 'ECDSA-P256-SHA256', publicKey: publicKeyJwk, value: toB64(sig) } };
+  // Only the parts of the key a checker needs, to keep cards short.
+  const { kty, crv, x, y } = publicKeyJwk;
+  return { ...proof, signature: { alg: 'ECDSA-P256-SHA256', publicKey: { kty, crv, x, y }, value: toB64(sig) } };
 }
 
 // Returns a list of checks, each { ok, label, detail }, plus an overall verdict.
@@ -118,7 +120,8 @@ const day = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month
 async function checkStamps(proof, roots, add) {
   const stamps = proof.timestamps || [];
   if (!stamps.length) {
-    add(false, 'Not timestamped', 'Nothing shows when this was written. The writer may have turned timestamps off, or the service could not be reached.');
+    if (proof.doc?.via === 'video') add(false, 'Not timestamped', 'This card came from a replay video. The video\u2019s publish date, where it was posted, shows when it was shared.');
+    else add(false, 'Not timestamped', 'Nothing shows when this was written. The writer may have turned timestamps off, or the service could not be reached.');
     return null;
   }
   const heads = proof.level === 'full' ? new Map((proof.events || []).map((e) => [e.h, e.i + 1])) : null;
