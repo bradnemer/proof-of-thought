@@ -7,7 +7,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { serve, stamped } from './pages.js';
+import { serve, stamped, anchored } from './pages.js';
 
 const ext = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const shots = process.argv[2] || os.tmpdir();
@@ -34,7 +34,8 @@ try {
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${extId}/src/pages/popup.html`);
   // Send timestamps to the local test service instead of DigiCert.
-  await popup.evaluate((url) => chrome.storage.local.set({ settings: { nano: true, timestamps: true, tsaUrl: url } }), base + '/tsa');
+  // And Bitcoin anchors to a local calendar and block explorer.
+  await popup.evaluate((base) => chrome.storage.local.set({ settings: { nano: true, timestamps: true, bitcoin: true, tsaUrl: base + '/tsa', otsCalendars: [base + '/ots'], explorers: [base + '/btc'] } }), base);
   const tabId = await popup.evaluate(async (u) => (await chrome.tabs.query({ url: u + '/*' }))[0].id, base);
   const started = await popup.evaluate((tabId) => chrome.runtime.sendMessage({ type: 'start', tabId }), tabId);
   if (!started.ok) throw new Error('start failed: ' + started.reason);
@@ -132,6 +133,9 @@ try {
   if (!stamped.length) fail('no timestamp was requested');
   const stampCheck = await report.locator('#checks li b').allInnerTexts();
   if (!stampCheck.some((t) => /^Timestamped \d+ time/.test(t))) fail('report does not show the timestamp: ' + stampCheck.join(' | '));
+  console.log('anchor requests:', anchored.length);
+  if (!anchored.length) fail('no Bitcoin anchor was requested');
+  if (!stampCheck.some((t) => /^Anchored in Bitcoin block \d/.test(t))) fail('report does not show the Bitcoin anchor: ' + stampCheck.join(' | '));
   // Open the card the way a reader would: the repository's static page, no extension code involved.
   const reader = await ctx.newPage();
   await reader.goto(base + '/card/' + link.slice(link.indexOf('#')));
@@ -143,6 +147,9 @@ try {
   console.log('card:', (await reader.locator('.verdict').innerText()), '|', cardChecks.join(' | '));
   if (!cardChecks.includes('Signature valid')) fail('card signature not valid');
   if (!cardChecks.some((t) => /unrecognised service: Test Timestamp Service/.test(t))) fail('test timestamp should be valid but unrecognised');
+  // The test block has almost no proof of work, so a reader must not accept it.
+  const anchorLine = await reader.locator('.checks li', { hasText: 'Bitcoin anchor' }).innerText().catch(() => '');
+  if (!/not confirmed[\s\S]*enough proof of work/.test(anchorLine)) fail('test anchor should be rejected for too little proof of work: ' + anchorLine);
   await reader.fill('textarea', live);
   await reader.waitForTimeout(200);
   const match = await reader.locator('.match').innerText();

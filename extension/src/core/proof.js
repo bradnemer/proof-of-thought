@@ -5,6 +5,7 @@ import { replay } from './replay.js';
 import { classify, CATEGORIES } from './classify.js';
 import { signals } from './signals.js';
 import { checkToken } from './tsa.js';
+import { checkAnchor, confirmOnline } from './ots.js';
 
 export const FORMAT = 'proof-of-thought/0.1';
 
@@ -75,7 +76,9 @@ export async function signProof(proof, privateKey, publicKeyJwk) {
 
 // Returns a list of checks, each { ok, label, detail }, plus an overall verdict.
 // roots: the pinned timestamp roots (see roots.js).
-export async function verifyProof(proof, liveText, { roots = [] } = {}) {
+// online: also ask a block explorer whether an anchor's block is in Bitcoin's
+// main chain. Without it, anchors are checked by proof of work alone.
+export async function verifyProof(proof, liveText, { roots = [], online = false, fetchFn, minDifficulty } = {}) {
   const checks = [];
   const add = (ok, label, detail) => checks.push({ ok, label, detail });
   if (proof.format !== FORMAT) add(false, 'Unknown format', String(proof.format));
@@ -105,8 +108,50 @@ export async function verifyProof(proof, liveText, { roots = [] } = {}) {
   }
   add(proof.summary.observed >= 95, `${proof.summary.observed}% observed while written`, proof.summary.observed >= 95 ? 'Nearly all text has a keystroke trail' : 'Some text appeared while nothing was recording.');
   const stamped = await checkStamps(proof, roots, add);
+  const looked = {};
+  const anchored = await checkAnchors(proof, add, { online, fetchFn, looked, minDifficulty });
   const fatal = checks.some((c) => !c.ok && /Signature invalid|Record broken|do not match|Unknown format|could not be checked/.test(c.label));
-  return { ok: !fatal, checks, stamped };
+  return { ok: !fatal, checks, stamped, anchored, lookedUp: looked.host || null };
+}
+
+// Bitcoin anchors are not signed: each proves itself, through the block
+// header's proof of work, and can only fail if changed.
+async function checkAnchors(proof, add, { online, fetchFn, looked = {}, minDifficulty }) {
+  const opts = minDifficulty === undefined ? {} : { minDifficulty };
+  const anchors = proof.anchors || [];
+  if (!anchors.length) return null;
+  const heads = proof.level === 'full' ? new Map((proof.events || []).map((e) => [e.h, e.i + 1])) : null;
+  const final = anchors.find((a) => a.head === proof.chain.head);
+  let anchored = null;
+  if (final) {
+    if (!final.block) {
+      add(false, 'Bitcoin anchor pending', 'It completes a few hours after writing. Export the proof again later to include it.');
+    } else {
+      const r = await checkAnchor(final, proof.chain.head, opts);
+      if (!r.ok) {
+        add(false, 'Bitcoin anchor not confirmed', r.reason);
+      } else {
+        const live = online ? await confirmOnline(r.height, r.blockHash, fetchFn ? { fetchFn } : {}) : { checked: false };
+        if (live.checked) looked.host = live.explorer;
+        const block = `block ${r.height.toLocaleString('en')}`;
+        if (live.checked && !live.inMainChain) {
+          add(false, 'Bitcoin anchor not in the main chain', `${live.explorer} reports a different ${block}.`);
+        } else {
+          anchored = r.time;
+          add(true, `Anchored in Bitcoin, ${day(r.time)}`,
+            `The record existed in this form before Bitcoin ${block} was mined (block times can be off by up to two hours). ` +
+            (live.checked ? `${live.explorer} confirms the block is in Bitcoin’s main chain.` : 'Checked by the block’s proof of work, which would cost a fortune to fake.'));
+        }
+      }
+    }
+  }
+  const earlier = anchors.filter((a) => a !== final && a.block);
+  if (earlier.length && heads) {
+    let good = 0;
+    for (const a of earlier) if (heads.get(a.head) === a.index && (await checkAnchor(a, a.head, opts)).ok) good++;
+    add(good === earlier.length, `${good} of ${earlier.length} earlier Bitcoin anchors confirmed`, 'Each anchors the record as it stood at the end of a session.');
+  }
+  return anchored;
 }
 
 export function keyId(jwk) {

@@ -23,7 +23,7 @@ A browser extension that records how a piece of writing was made, including typi
 5. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and integrity checks.
 6. Click **Share summary card** in the report and copy the link. Anyone can open it; no extension is needed. To send everything instead, use **Export full proof file**, which a reader checks with **Check someone's proof**.
 
-There is no server of our own. The writing and the record stay in the browser. The only thing sent anywhere is a fingerprint (hash) of the record, at the end of each writing session, to DigiCert's public timestamp service. Timestamps can be turned off in the extension menu.
+There is no server of our own. The writing and the record stay in the browser. The only thing sent anywhere is a fingerprint (hash) of the record, at the end of each writing session, to DigiCert's public timestamp service, and to free OpenTimestamps calendars that record it in Bitcoin. Both can be turned off in the extension menu.
 
 ### Hosting the card page
 
@@ -38,11 +38,13 @@ Summary card links point to `https://bradnemer.github.io/proof-of-thought/card/`
 - Hash-chains every event, fingerprints the live text every 30 seconds, and signs exported proofs with a key made on the device. A checker replays a full proof and recomputes the figures.
 - Timestamps the record at the end of each writing session (on Stop, when a new session starts, or after 10 quiet minutes) and when you share. Each timestamp is a standard RFC 3161 token. The card page checks it offline, and the service's certificate chain must end at a pinned root (DigiCert Trusted Root G4).
 - Makes a replay video to post publicly, for example on YouTube. The video shows the text being written, coloured by origin, with markers where AI chats happened. It ends with the summary and a QR code that opens the signed card. YouTube's publish date then gives a public date that the writer cannot change. The video shows the whole text, so it is only for writing that will be published anyway. AI prompts and replies are never shown.
+- Anchors the same fingerprint in Bitcoin through OpenTimestamps, hidden behind a random number so the calendars never see it. A few hours later the extension fetches the path to the Bitcoin block and that block's 80-byte header. The card page checks the path and the header's proof of work offline, then asks blockstream.info or mempool.space whether the block is in Bitcoin's main chain (only the block number is sent). Anchors sit outside the signature, because they prove themselves, so they can be added after signing. Anchor files use the standard .ots format and can also be checked with the `ots` command-line tool.
 - Packs a signed summary card into a link of a few kilobytes. The card page checks the signature and timestamp in the reader's browser, and the reader can paste the text to check it is the version the card covers.
 
 ### Prototype limits
 
 - **The live timestamp service is untested.** The build environment could not reach DigiCert, so timestamping was tested against a local test authority made with openssl. The first real stamp should be checked by hand. If DigiCert's chain does not end at the pinned root, cards will show the timestamp as from an unrecognised service.
+- **Bitcoin anchoring is untested against live calendars.** The build environment could not reach the calendars or block explorers. The code reads and writes the .ots format byte for byte like the reference library, and checks the OpenTimestamps project's own example against the real header of Bitcoin block 358391; the full flow was tested against local stand-ins. Anchors complete hours later, so a card shared straight after writing carries only the RFC 3161 timestamp.
 - **Card links are long.** Expect several kilobytes, mostly the timestamp's certificates. A card cannot be withdrawn once its link is shared.
 - **Word overlap stands in for EmbeddingGemma.** AI-inspired scoring uses shared content words, so it misses paraphrases with new vocabulary.
 - **Google Docs is not supported.** It draws text on a canvas.

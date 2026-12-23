@@ -27,7 +27,7 @@ $('go').addEventListener('click', async () => {
     return;
   }
   const text = $('text').value;
-  const r = await verifyProof(proof, text.length ? text : undefined, { roots: TRUSTED_ROOTS });
+  const r = await verifyProof(proof, text.length ? text : undefined, { roots: TRUSTED_ROOTS, online: true });
   out.append(make('p', 'verdict' + (r.ok ? '' : ' bad'), r.ok ? 'The proof checks out.' : 'This proof does not check out.'));
   const s = proof.summary;
   if (s?.shares) {

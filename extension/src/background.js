@@ -7,6 +7,7 @@ import { summarizeWithHash, signProof, FORMAT } from './core/proof.js';
 import { CHUNK, getProofs, getMeta, getEvents, getSettings } from './store.js';
 import { buildRequest, tokenFromResponse, checkToken, missingIssuerUrls, b64 } from './core/tsa.js';
 import { TIMESTAMP_SERVICES, TRUSTED_ROOTS } from './core/roots.js';
+import * as ots from './core/ots.js';
 
 const local = () => chrome.storage.local;
 
@@ -108,6 +109,11 @@ async function buildProof(id, level, { video = false } = {}) {
   };
   const { privateKey, publicJwk } = await deviceKey();
   const signed = await signProof(proof, privateKey, publicJwk);
+  // Bitcoin anchors prove themselves through proof of work, so they sit
+  // outside the signature and can be added once they complete, hours later.
+  // Cards carry the completed anchor of the final record; video cards none.
+  const anchors = (meta.anchors || []).filter((a) => (level === 'full' ? true : a.block && a.head === meta.head));
+  if (!video && anchors.length) signed.anchors = anchors.map(({ head, index, ots: o, block }) => (block ? { head, index, ots: o, block } : { head, index, ots: o }));
   if (level === 'full') signed.events = events;
   return signed;
 }
@@ -119,8 +125,71 @@ async function buildProof(id, level, { video = false } = {}) {
 const stamping = new Map();
 
 function stamp(id) {
-  if (!stamping.has(id)) stamping.set(id, stampNow(id).finally(() => stamping.delete(id)));
+  if (!stamping.has(id)) stamping.set(id, Promise.all([stampNow(id), anchorNow(id)]).then(([s]) => s).finally(() => stamping.delete(id)));
   return stamping.get(id);
+}
+
+// ---------- Bitcoin anchors (OpenTimestamps) ----------
+// The record's hash, hidden behind a random nonce, goes to free public
+// calendars, which put many hashes into one Bitcoin transaction. A few hours
+// later the anchor is upgraded with the path to that block.
+
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function updateAnchor(id, head, fn) {
+  await serial(async () => {
+    const m = await getMeta(id);
+    if (!m) return;
+    m.anchors = m.anchors || [];
+    const k = m.anchors.findIndex((a) => a.head === head);
+    fn(m, k);
+    await saveMeta(m);
+  });
+}
+
+async function anchorNow(id) {
+  const settings = await getSettings();
+  if (settings.bitcoin === false) return;
+  const meta = await getMeta(id);
+  if (!meta || !meta.count || (meta.anchors || []).some((a) => a.head === meta.head)) return;
+  const head = meta.head;
+  try {
+    const bytes = await ots.stamp(head, { calendars: settings.otsCalendars || ots.CALENDARS });
+    await updateAnchor(id, head, (m, k) => {
+      if (k < 0) m.anchors.push({ head, index: meta.count, t: Date.now(), ots: b64(bytes) });
+      delete m.anchorError;
+    });
+  } catch (e) {
+    await updateAnchor(id, head, (m) => (m.anchorError = String(e?.message || e)));
+  }
+}
+
+// Asks the calendars whether pending anchors have reached a block, then
+// stores that block's header, so cards can be checked with no network.
+async function upgradeAnchors(id, { force = false } = {}) {
+  const settings = await getSettings();
+  const meta = await getMeta(id);
+  const explorers = settings.explorers || ots.EXPLORERS;
+  for (const a of meta?.anchors || []) {
+    if (a.block) continue;
+    if (!force && Date.now() - (a.tried || a.t) < 20 * 60 * 1000) continue;
+    try {
+      const up = await ots.upgrade(unb64(a.ots));
+      let block = null;
+      if (up.complete) {
+        const header = await ots.fetchHeader(up.height, { explorers });
+        if (header) block = { height: up.height, header };
+      }
+      await updateAnchor(id, a.head, (m, k) => {
+        if (k < 0) return;
+        if (up.changed) m.anchors[k].ots = b64(up.bytes);
+        if (block) m.anchors[k].block = block;
+        m.anchors[k].tried = Date.now();
+      });
+    } catch {
+      await updateAnchor(id, a.head, (m, k) => k >= 0 && (m.anchors[k].tried = Date.now()));
+    }
+  }
 }
 
 async function stampNow(id) {
@@ -188,6 +257,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   for (const m of Object.values(await getProofs())) {
     const quiet = Date.now() - m.updatedAt > 10 * 60 * 1000;
     if (m.count && quiet && !(m.stamps || []).some((st) => st.head === m.head)) await stamp(m.id);
+    if ((m.anchors || []).some((a) => !a.block)) await upgradeAnchors(m.id);
   }
 });
 
@@ -297,6 +367,7 @@ const handlers = {
     // Wait for queued writes so the proof covers every event received.
     await serial(() => null);
     await stamp(msg.proofId);
+    await upgradeAnchors(msg.proofId, { force: true });
     return { ok: true, proof: await buildProof(msg.proofId, msg.level === 'summary' || msg.video ? 'summary' : 'full', { video: !!msg.video }) };
   },
 };

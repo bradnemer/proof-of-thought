@@ -136,7 +136,7 @@ A public blockchain can act as a timestamp that no company controls. Only a hash
 
 | Option | How it would work | Cost | Needs a server or wallet? | Verdict |
 |---|---|---|---|---|
-| **Bitcoin, through OpenTimestamps** | The extension sends the record's hash to free public "calendar" servers. They combine many hashes into one Bitcoin transaction. After a few hours the extension fetches the path from its hash to that transaction and adds it to the proof. | Free | Neither. Calendars are run by volunteers, and any of several can be used. | **Recommended**, as a second timestamp next to RFC 3161. RFC 3161 gives a signed date at once; the Bitcoin anchor gives a slower one that does not depend on any company's certificates. |
+| **Bitcoin, through OpenTimestamps** | The extension sends the record's hash to free public "calendar" servers. They combine many hashes into one Bitcoin transaction. After a few hours the extension fetches the path from its hash to that transaction and adds it to the proof. | Free | Neither. Calendars are run by volunteers, and any of several can be used. | **Built**, as a second timestamp next to RFC 3161. RFC 3161 gives a signed date at once; the Bitcoin anchor gives a slower one that does not depend on any company's certificates. |
 | A registry contract on an Ethereum layer 2 (for example Base or Arbitrum) | A transaction writes the hash, or a daily Merkle root of many hashes, to a contract. | Roughly $0.001 to $0.10 a transaction in 2026, depending on network and day | Yes: someone pays fees from a funded wallet. Either every writer has a wallet, or we run a server holding one. | Not worth it. It gives no more than OpenTimestamps, and brings back the server and a wallet to secure. |
 | Permanent storage (Arweave) or content-addressed storage (IPFS) | The signed card itself is stored on the network, and its address becomes the short link. | Arweave: a one-off fee per kilobyte, paid in its token. IPFS: free to publish, but a pinning service must keep it online. | Arweave: a wallet. IPFS: a pinning service, which is a server under another name. | Not by default. Stored cards can never be withdrawn, which conflicts with the withdraw feature and with privacy. Could be an opt-in "permanent card" later. |
 | Minting the proof as an NFT | A token points to the card. | Fees, plus a wallet | Wallet | No. It adds speculation and cost, and no extra assurance. |
@@ -153,10 +153,10 @@ Built already:
 - **Proof file.** The full record, which a reader replays and recomputes.
 - **Replay video.** A public video whose publish date the writer cannot change, ending in a QR code that opens the signed card.
 - **RFC 3161 timestamps.** A hash only, once per session.
+- **Bitcoin anchoring through OpenTimestamps.** See above. Free, and no server of ours.
 
 Possible next:
 
-- **Bitcoin anchoring through OpenTimestamps.** See above. Free, and no server of ours.
 - **Fingerprint line in the published piece.** For example, "Proof of Thought: 3e0b0fb…" at the foot of a blog post, with the card link. Readers paste the post's text into the card page to check it. It costs nothing, and the writer's own site hosts it.
 - **Image card.** A PNG of the summary card with the QR code drawn on it, and the signed card also stored in the PNG's metadata. Social sites strip metadata, but the QR code survives.
 - **PDF with the proof attached.** The finished piece as a PDF, with a summary page and the proof file embedded as a PDF attachment. This suits schools, journals and competitions that take PDF submissions. It could later follow the C2PA "content credentials" standard.
@@ -171,6 +171,6 @@ Weak, not recommended:
 
 | Phase | Server work | Trigger |
 |---|---|---|
-| 0 (now) | None. Long links, proof files and replay videos. Next without a server: Bitcoin anchoring, image and PDF cards. | — |
+| 0 (now) | None. Long links, proof files, replay videos, RFC 3161 timestamps and Bitcoin anchors. Next without a server: image and PDF cards. | — |
 | 1 | Short links, withdrawing cards, optional view counts. | Writers report long links as a problem, or ask to withdraw cards |
 | 2 | Assignment links and submissions. Decide how owners sign in. | Classrooms or publications become a target audience |

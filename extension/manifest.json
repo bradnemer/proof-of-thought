@@ -3,15 +3,53 @@
   "name": "Proof of Thought (prototype)",
   "version": "0.1.0",
   "description": "Records how a piece of writing was made, on this device, and builds a signed Proof of Thought summary.",
-  "permissions": ["storage", "unlimitedStorage", "tabs", "alarms"],
-  "host_permissions": ["http://timestamp.digicert.com/*", "http://cacerts.digicert.com/*"],
-  "background": { "service_worker": "src/background.js", "type": "module" },
-  "action": { "default_popup": "src/pages/popup.html", "default_title": "Proof of Thought" },
-  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "tabs",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://timestamp.digicert.com/*",
+    "http://cacerts.digicert.com/*",
+    "https://a.pool.opentimestamps.org/*",
+    "https://b.pool.opentimestamps.org/*",
+    "https://a.pool.eternitywall.com/*",
+    "https://blockstream.info/*",
+    "https://mempool.space/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/pages/popup.html",
+    "default_title": "Proof of Thought"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "content_scripts": [
-    { "matches": ["<all_urls>"], "js": ["src/content/content.js"], "run_at": "document_idle" }
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
   ],
   "web_accessible_resources": [
-    { "resources": ["src/core/diff.js"], "matches": ["<all_urls>"] }
+    {
+      "resources": [
+        "src/core/diff.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
   ]
 }

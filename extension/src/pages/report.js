@@ -284,6 +284,19 @@ async function renderIntegrity() {
   } else {
     checks.push([false, 'Not timestamped yet', meta.stampError ? `The timestamp service could not be reached (${meta.stampError}). It will be tried again.` : 'A fingerprint of the record is timestamped when a session ends or you share.']);
   }
+  const anchors = meta.anchors || [];
+  const done = anchors.filter((a) => a.block);
+  const lastAnchor = anchors[anchors.length - 1];
+  if (settings.bitcoin === false) {
+    checks.push([false, 'Bitcoin anchoring is off', 'Turn it on in the extension menu for a free second timestamp that no company controls.']);
+  } else if (!anchors.length) {
+    checks.push([false, 'Not anchored in Bitcoin yet', meta.anchorError ? `No OpenTimestamps calendar could be reached (${meta.anchorError}). It will be tried again.` : 'A fingerprint is sent to OpenTimestamps when a session ends or you share.']);
+  } else if (lastAnchor.block && lastAnchor.head === meta.head) {
+    checks.push([true, `Anchored in Bitcoin block ${lastAnchor.block.height.toLocaleString('en')}`, `${done.length} of ${anchors.length} session${anchors.length === 1 ? '' : 's'} anchored. Cards you share now include it.`]);
+  } else {
+    const waiting = !lastAnchor.block;
+    checks.push([false, waiting ? 'Bitcoin anchor pending' : 'Newest writing not anchored yet', waiting ? `Sent ${when(lastAnchor.t)}. Bitcoin anchors complete a few hours later; share again after that to include it.` : 'It is sent when this session ends or you share.']);
+  }
   $('head').textContent = 'Chain head ' + (meta.head || '');
   $('checks').replaceChildren(...checks.map(([ok, b, s]) => {
     const li = el('li', {});
@@ -318,7 +331,7 @@ $('share').addEventListener('click', async () => {
   cardHash = link.slice(link.indexOf('#'));
   $('link').value = link;
   $('sharebox').hidden = false;
-  $('shareNote').textContent = `${Math.round(link.length / 100) / 10} KB link. ` + (r.proof.timestamps?.length ? 'Timestamped.' : 'Not timestamped: the timestamp service could not be reached or timestamps are off.');
+  $('shareNote').textContent = `${Math.round(link.length / 100) / 10} KB link. ` + (r.proof.timestamps?.length ? 'Timestamped.' : 'Not timestamped: the timestamp service could not be reached or timestamps are off.') + (r.proof.anchors?.length ? ' Anchored in Bitcoin.' : '');
   load();
 });
 $('copy').addEventListener('click', async () => {
