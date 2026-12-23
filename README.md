@@ -8,6 +8,8 @@ A browser extension that records how a piece of writing was made, including typi
 
 - `PLAN.md` is the product and technical plan.
 
+- `SERVER.md` is the design for an optional server (short links, withdrawing cards, assignment links), with public blockchain options and other ways to prove without a server.
+
 - `extension/` is a working prototype of the Chrome extension. See below.
 
 - `card/index.html` is the public summary card page. It is a static page that uses the extension's own card code, so it can be hosted as plain files.

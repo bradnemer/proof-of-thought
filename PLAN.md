@@ -86,7 +86,7 @@ The first release runs without a server we operate, so there is nothing of the w
 - **Timestamps.** The extension sends only a SHA-256 hash of the record to a public RFC 3161 timestamp service (DigiCert's by default). The hash reveals nothing about the text. The service does see the writer's internet address and when they finished a session, which is why stamps are sent per session and not every few minutes. The service's certificate chain is checked against root certificates pinned in the extension and the checking page.
 - **Replay video.** For writing that will be published anyway, the extension can make a sped-up replay video for YouTube or similar. It ends with the summary and a QR code holding a compact signed card. The platform's publish date is a public date the writer cannot change, which stands in for a timestamp. The video publishes the whole text and how it was written; AI prompts and replies are shown only as markers. A video is evidence for people to watch; only the signed card it links to can be checked.
 - **Proof files.** A writer can send the full proof file instead. A reader checks it with the extension's checking page, which replays every event.
-- **Later, if needed.** Assignment links for teachers and editors, and short links, would need a small server. Neither is needed for individual writers.
+- **Later, if needed.** Assignment links for teachers and editors, and short links, would need a small server. Neither is needed for individual writers. [SERVER.md](SERVER.md) describes that server, public blockchain options and more ways to prove without a server.
 
 ## Related services
 
