@@ -95,6 +95,7 @@ Other products working on the same question, to watch and compare against:
 
 - [Pangram](https://www.pangram.com) detects AI-generated text from the text alone. Proof of Thought takes the opposite approach: it records how the text was made rather than judging the finished text.
 - [iA Writer](https://ia.net/writer) is a writing app that marks which parts of a document were written by the author and which were pasted in, for example from an AI. Proof of Thought does similar tracking in the browser, across editors and AI chat sites, and adds signed, checkable proofs.
+- [HeyGen Identity Vault](https://help.heygen.com/en/articles/18991470-identity-vault-how-we-protect-your-identity-on-heygen) is HeyGen's help article on how the AI video service protects people's identities on its platform. It is a comparison from the AI-generation side: protecting a person's likeness, where Proof of Thought proves a writer's process. (Not yet read in full; the build environment could not reach the page.)
 
 ## Known limits
 
