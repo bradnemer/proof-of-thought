@@ -151,7 +151,7 @@ ol.steps p{color:var(--soft);font-size:16px;margin:0}
 .leaves p{color:#dfe5fb;margin:6px 0 0}
 
 /* ---------- install ---------- */
-.install{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:start}
+.install{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
 ol.how{list-style:none;counter-reset:n;padding:0;margin:26px 0 0}
 ol.how li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
 ol.how li::before{content:counter(n);width:36px;height:36px;border-radius:50%;background:var(--hu);color:#fff;font:800 17px "Red Hat Display",sans-serif;display:grid;place-items:center}
@@ -176,14 +176,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
  <div class="wrap">
   <div class="nav">
    <a class="brand" href="./"><img src="extension/icons/48.png" alt="">Proof of Thought</a>
-   <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What it shows</a><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#install">Install</a></nav>
+   <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="#install">Try it</a></nav>
   </div>
   <div class="grid">
    <div>
-    <div class="status"><i></i>Free for Chrome · early version</div>
-    <h1>Show how your writing was made</h1>
-    <p class="lead">Proof of Thought works quietly in the background while you write. It shows which parts are your own, where AI helped and what AI wrote, then turns your writing process into a short time-lapse video you can share.</p>
-    <div class="ctas"><a class="btn primary" href="#install">Install the extension</a><a class="btn" href="report/">See a sample report</a></div>
+    <div class="status"><i></i>Free for Chrome · Early access</div>
+    <h1>Credit for your creative process</h1>
+    <p class="lead">AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.</p>
+    <p class="lead">Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.</p>
+    <div class="ctas"><a class="btn primary" href="#install">Try it now</a><a class="btn" href="report/">View sample report</a></div>
    </div>
    <div>
     <div class="stage">
@@ -217,7 +218,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="feat">
    <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="10" width="48" height="34" rx="6" fill="none" stroke="var(--hu)" stroke-width="3"/><path d="M14 22h20M14 30h28M14 38h12" stroke="var(--hu)" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="12" r="7" fill="var(--ai)"/></svg>
    <h3>Works quietly in the background</h3>
-   <p>Press Start once and keep writing as usual, in any text box or editor in Chrome. It also notices when you use ChatGPT, Claude, Gemini and other AI chats.</p>
+   <p>Press Start and write as usual, in any text box. It tracks your typing and also notices when you copy and paste (e.g., from AI chats in other tabs).</p>
   </div>
   <div class="feat">
    <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="22" width="48" height="12" rx="6" fill="var(--zone)"/><rect x="4" y="22" width="30" height="12" rx="6" fill="var(--hu)"/><rect x="30" y="22" width="13" height="12" fill="var(--as)"/><rect x="41" y="22" width="11" height="12" rx="6" fill="var(--ai)"/></svg>
@@ -235,7 +236,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <section class="band zone" id="problem">
  <div class="wrap split">
   <div>
-   <h2>Honest writers have no way to show their work</h2>
+   <h2>Writers have no way to show their work</h2>
    <p class="lead">Teachers, editors and readers now ask whether a piece was written with AI. The tools they reach for guess from the finished text, and the writer has nothing to answer with.</p>
    <div class="detector" role="img" aria-label="An illustration: a detector gives one score, while Proof of Thought shows what actually happened">
     <div class="verdict"><b>72%</b><span>“likely AI”, says a detector</span></div>
@@ -245,8 +246,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   </div>
   <div class="problems">
    <div><h3>Detectors guess</h3><p>AI detectors judge the finished text and can wrongly flag people's own writing, especially writers whose first language isn't English (<a href="https://arxiv.org/abs/2304.02819">Liang and others, 2023</a>).</p></div>
-   <div><h3>The effort is invisible</h3><p>Drafts, rewrites and the hours spent thinking leave no trace in the final text.</p></div>
-   <div><h3>“Used AI” says too little</h3><p>Asking AI to check a fact and pasting in its paragraph are very different things.</p></div>
+   <div><h3>Effort is invisible</h3><p>Drafts, rewrites, and hours spent thinking leave no trace.</p></div>
+   <div><h3>“Used AI” says too little</h3><p>Using AI to fact-check a snippet is different than pasting in a full paragraph.</p></div>
   </div>
  </div>
 </section>
@@ -304,9 +305,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <section class="band" id="install">
  <div class="wrap install">
   <div>
-   <h2>Install it in Chrome in two minutes</h2>
-   <p class="lead">It isn't in the Chrome Web Store yet, so you add it by hand. It's free.</p>
-   <a class="btn blue" href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the extension (ZIP)</a>
+   <h2>Install in two minutes</h2>
+   <p class="lead">(It isn't in the Chrome Web Store yet, so you add it by hand. It's free.)</p>
+   <a class="btn blue" href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the Chrome extension (ZIP)</a>
    <ol class="how">
     <li><p><b>Unzip the download.</b> You get a folder called <code>proof-of-thought-main</code>. Keep it somewhere it won't be deleted.</p></li>
     <li><p><b>Open <code>chrome://extensions</code></b> in Chrome (type it in the address bar) and turn on <b>Developer mode</b>, top right.</p></li>
@@ -314,14 +315,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <li><p><b>Pin it.</b> Click the puzzle-piece icon in Chrome's toolbar and pin Proof of Thought.</p></li>
     <li><p><b>Start writing.</b> Click into your text, then the Proof of Thought button, then Start recording.</p></li>
    </ol>
-  </div>
-  <div class="aside">
-   <h3>Opening someone's summary</h3>
-   <p>Just open the link they sent. It works in any browser, with nothing to install.</p>
-   <h3>Updating</h3>
-   <p>Download the ZIP again and copy it over the old folder, in the same place. Then click the reload arrow on the extension in <code>chrome://extensions</code>. Your reports are kept.</p>
-   <h3>Other browsers</h3>
-   <p>The extension works in Chrome for now. Summary links open in any browser, Safari included.</p>
   </div>
  </div>
 </section>
@@ -340,7 +333,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </main>
 
 <footer class="band">
- <div class="wrap"><span>Proof of Thought, an early version with public source code.</span><span><a href="https://github.com/bradnemer/proof-of-thought">Source code on GitHub</a> · <a href="report/">Sample report</a></span></div>
+ <div class="wrap"><span>Proof of Thought, a social art project by Brad Nemer</span><span><a href="https://github.com/bradnemer/proof-of-thought">Source code on GitHub</a></span></div>
 </footer>
 
 <script>
