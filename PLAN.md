@@ -2,6 +2,13 @@
 
 Proof of Thought is a browser extension that records how a piece of writing was made and produces a summary of how much of it is human-written and how AI helped. This plan records the decisions made so far.
 
+## Decisions for the first release
+
+- **Who it's for:** individual writers (bloggers, journalists, freelancers). Classrooms and publications come later.
+- **Editors:** plain text boxes and rich text editors. Google Docs is left out for now.
+- **What a reader sees:** a summary card, shared as a self-contained link or as a proof file. Writers can also post a replay video that ends with the card's QR code.
+- **Server:** none of our own. Summary cards travel inside the link and are checked on a static page. Timestamps send a hash only, once per writing session, to an RFC 3161 service and to OpenTimestamps for a Bitcoin anchor.
+
 ## What it measures
 
 Every character of the final text is put in one of six categories:
@@ -33,8 +40,8 @@ All of the following runs in the browser extension (Chrome, Manifest V3).
 2. **Watch AI tools.** The extension recognises AI chat sites, side panels and in-editor AI suggestions. It records the writer's prompts, and hashes each AI reply so a later paste can be matched to it.
 3. **Track origin per character.** Each inserted span carries an origin tag that survives later edits.
 4. **Classify.** Fixed rules turn the history into the six categories: an accepted correction is spell-checked; a "verify this" chat is fact-checked; a critique followed by the writer's own rewrite is reviewed; overlapping ideas with no copied text is inspired; inserted AI text is generated.
-5. **Seal.** Events are hash-chained and signed with a key created on the device. Every few minutes the chain head (a hash only) is sent to a timestamp service, which proves the record grew gradually and was not made up afterwards.
-6. **Report.** The summary, timeline and AI ledger are built locally. The writer chooses a disclosure level (badge, summary or full replay) before sharing.
+5. **Seal.** Events are hash-chained and signed with a key created on the device. At the end of each writing session, and at export, the chain head (a hash only) is sent to a public timestamp service. This shows the record grew session by session and was not made up afterwards. Writers can turn timestamps off; proofs then say they are not timestamped.
+6. **Report.** The summary, timeline and AI ledger are built locally. The writer shares a summary card link, or a full proof file that a reader can replay.
 
 ## Models
 
@@ -62,20 +69,33 @@ Gemini Nano is the model for one job: **suggesting the purpose of each AI chat**
 
 From the [UX options canvas](https://claude.ai/artifact/KcTrd4dvTZwbWSG3HTCoY8):
 
-- **Setup:** recording starts per document for individuals; classrooms and publications use assignment links that state the AI rules.
+- **Setup:** recording starts per document for individuals; classrooms and publications (later) would use assignment links that state the AI rules.
 - **While writing:** a quiet status badge in the toolbar; the extension icon always shows when recording is on.
 - **When AI text arrives:** the writer labels each AI chat's purpose (pre-filled by Gemini Nano), and pasted AI text is matched and tagged automatically as a safety net.
-- **Before sharing:** the writer reviews the record, can add notes to AI events, and chooses badge, summary or full replay. Sessions can be deleted but never edited.
-- **What readers see:** a byline badge, a summary card, or a "Writing facts" label for print.
-- **Checking:** anyone can paste the text or enter a code to verify it. Partial or edited proofs say exactly what is wrong.
+- **Before sharing:** the writer reviews the record, can add notes to AI events, and chooses a summary card link or a full proof file. Sessions can be deleted but never edited.
+- **What readers see:** a summary card (option B). A byline badge that links to the card, and a "Writing facts" label for print, can follow.
+- **Checking:** anyone can open the card link, and paste the text to check it is the version the card covers. Partial or edited proofs say exactly what is wrong.
 - **No screen video.** The replay is rebuilt from the event log.
 
-## What needs a server
+## No server of our own
 
-- Storage for share links (only the summary the writer shared).
-- Issuing assignment links.
-- The timestamp service (receives hashes only).
-- An offline mode without these gives weaker proofs, and the report says so.
+The first release runs without a server we operate, so there is nothing of the writer's for us to store, secure or lose.
+
+- **Summary card links.** The extension signs the summary, compresses it and puts it after the `#` in a link to a static checking page. Browsers do not send that part of a link to the website, so the page's host sees only that someone opened it. The page checks the signature and timestamp in the reader's browser. Readers do not need the extension. The page can be hosted as plain files, for example on GitHub Pages from this repository.
+- **What this gives up.** Links are long (several kilobytes, mostly the timestamp's certificates). A card cannot be withdrawn once the link is shared. There are no view counts.
+- **Timestamps.** The extension sends only a SHA-256 hash of the record to a public RFC 3161 timestamp service (DigiCert's by default). The hash reveals nothing about the text. The service does see the writer's internet address and when they finished a session, which is why stamps are sent per session and not every few minutes. The service's certificate chain is checked against root certificates pinned in the extension and the checking page.
+- **Bitcoin anchors.** The same hash, combined with a random number so the calendars cannot recognise it, goes to free OpenTimestamps calendars. They put many hashes into one Bitcoin transaction. Hours later the extension upgrades the anchor with the path to the block, prunes it to that one path, and stores the block's header. Readers check the path and the header's proof of work with no network, and the card page also asks a block explorer whether the block is in the main chain. This gives a second date that depends on no company's certificates. Anchors are outside the signature because they prove themselves, so they can complete after signing.
+- **Replay video.** For writing that will be published anyway, the extension can make a sped-up replay video for YouTube or similar. It ends with the summary and a QR code holding a compact signed card. The platform's publish date is a public date the writer cannot change, which stands in for a timestamp. The video publishes the whole text and how it was written; AI prompts and replies are shown only as markers. A video is evidence for people to watch; only the signed card it links to can be checked.
+- **Proof files.** A writer can send the full proof file instead. A reader checks it with the extension's checking page, which replays every event.
+- **Later, if needed.** Assignment links for teachers and editors, and short links, would need a small server. Neither is needed for individual writers. [SERVER.md](SERVER.md) describes that server, public blockchain options and more ways to prove without a server.
+
+## Related services
+
+Other products working on the same question, to watch and compare against:
+
+- [Pangram](https://www.pangram.com) detects AI-generated text from the text alone. Proof of Thought takes the opposite approach: it records how the text was made rather than judging the finished text.
+- [iA Writer](https://ia.net/writer) is a writing app that marks which parts of a document were written by the author and which were pasted in, for example from an AI. Proof of Thought does similar tracking in the browser, across editors and AI chat sites, and adds signed, checkable proofs.
+- [HeyGen Identity Vault](https://help.heygen.com/en/articles/18991470-identity-vault-how-we-protect-your-identity-on-heygen) is HeyGen's help article on how the AI video service protects people's identities on its platform. It is a comparison from the AI-generation side: protecting a person's likeness, where Proof of Thought proves a writer's process. (Not yet read in full; the build environment could not reach the page.)
 
 ## Known limits
 
@@ -88,13 +108,15 @@ From the [UX options canvas](https://claude.ai/artifact/KcTrd4dvTZwbWSG3HTCoY8):
 - Product name (see the Naming ideas screen on the canvas). Trademarks and domains have not been checked.
 - Gemini Nano acceptance test results.
 - Calibration of the "composing" and "transcribing" ranges for typing signals, using consented writing samples.
-- Which editors to support first (Google Docs needs a canvas adapter).
+- When to add Google Docs, which needs a canvas adapter.
 
 ## Next steps
+
+Steps 1, 2, 3, 5 and 6 are built in the `extension/` prototype. EmbeddingGemma (step 4) is still to do. The README lists the prototype's limits.
 
 1. Extension skeleton: capture in plain text areas and content-editable editors, local event log, hash chain.
 2. AI tool detection and paste matching.
 3. Gemini Nano chat-purpose suggestion with the manual fallback.
 4. EmbeddingGemma for AI-inspired scoring.
 5. Report generation from the real log, using `report/index.html` as the template.
-6. Timestamping, sharing and verification.
+6. Timestamping, summary card links and verification, with no server of our own.

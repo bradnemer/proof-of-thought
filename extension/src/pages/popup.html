@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proof of Thought</title>
+<link rel="stylesheet" href="base.css">
+<style>
+body{width:340px;padding:16px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header img{width:28px;height:28px}
+header h1{font-size:17px}
+.here{background:var(--zone);border-radius:12px;padding:14px;margin-bottom:14px}
+.here .state{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--soft)}
+.dot.on{background:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.msg{color:var(--accent);font-size:14px;margin-top:8px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:16px 0 6px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+li a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:6px}
+label input{margin-top:3px;flex:none;width:16px;height:16px}
+footer{margin-top:14px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+</style>
+</head>
+<body>
+<header><img src="../../icons/48.png" alt=""><h1>Proof of Thought</h1></header>
+<section class="here" aria-live="polite">
+  <div class="state"><span class="dot" id="dot"></span><span id="state">Checking this page…</span></div>
+  <p class="muted" id="detail"></p>
+  <div class="row">
+    <button class="btn primary" id="toggle" disabled>Start recording</button>
+    <button class="btn" id="report" hidden>Open report</button>
+  </div>
+  <p class="msg" id="msg" hidden></p>
+</section>
+<h2>Your documents</h2>
+<ul id="list"><li class="muted">None yet</li></ul>
+<h2>Settings</h2>
+<label><input type="checkbox" id="nano"> <span>Suggest chat purposes on this device<br><span class="muted">Uses Chrome's built-in Gemini Nano when available. Your chats are not sent anywhere. Suggestions never change the scores until you confirm them.</span></span></label>
+<label><input type="checkbox" id="stamps"> <span>Timestamp my writing<br><span class="muted">At the end of each session, a fingerprint of the record (never the text) goes to a public timestamp service, so proofs can show when you wrote.</span></span></label>
+<label><input type="checkbox" id="bitcoin"> <span>Anchor in Bitcoin<br><span class="muted">Also sends a fingerprint, hidden behind a random number, to free OpenTimestamps calendars. A few hours later it is recorded in Bitcoin: a second date that no company controls.</span></span></label>
+<footer><a href="verify.html" target="_blank">Check someone's proof</a></footer>
+<script type="module" src="popup.js"></script>
+</body>
+</html>
