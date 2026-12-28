@@ -1,5 +1,7 @@
 # Proof of Thought
 
+Homepage: https://bradnemer.github.io/proof-of-thought/
+
 A browser extension that records how a piece of writing was made, including typing, deletions, pauses, rewrites and use of AI tools. It turns that record into a "Proof of Thought" summary of what share of the text is human-written and what share is AI-generated, AI-inspired, AI-reviewed, AI fact-checked or AI spell-checked.
 
 ## Contents

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof of Thought</title>
+<meta name="description" content="A free Chrome extension that records how a piece of writing was made, on your own device, and lets you share a signed summary showing how much was your own writing and how much came from AI.">
+<link rel="icon" href="extension/icons/48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0f1730,#e8ecf8);--soft:light-dark(#4a5576,#a3aecb);
+--line:light-dark(#dde3f0,#22305a);--panel:light-dark(#ffffff,#0e1a3d);--zone:light-dark(#f3f5fb,#0b1532);
+--band:#0b1f4b;--accent:#e0115f;
+--h:#2f55d4;--s:#7c9cf5;--f:#137f91;--r:#e9a92a;--i:#f0702f;--g:#e0115f;--p:#8a93a8;--u:#c9ced9}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(36px,5.2vw,58px);font-weight:800;max-width:15ch}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;margin-bottom:12px;max-width:24ch}
+h3{font-size:19px;font-weight:700;line-height:1.25;margin-bottom:6px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--h)}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.lead{font-size:19px;color:var(--soft);max-width:62ch}
+.zone{background:var(--zone)}
+code{font:15px ui-monospace,Menlo,monospace;background:var(--zone);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+
+/* top */
+.hero{background:var(--band);color:#fff}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:clamp(32px,5vw,64px)}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px "Red Hat Display",sans-serif;color:#fff;text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:8px}
+.nav nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav nav a{color:#dfe5fb;text-decoration:none;font-weight:500;padding:10px 12px;border-radius:20px;min-height:44px;display:inline-flex;align-items:center}
+.nav nav a:hover{background:#ffffff1a}
+.hero .wrap>.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:center}
+.hero .lead{color:#c4cdef;margin-top:18px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:#dfe5fb;background:#ffffff14;border-radius:20px;padding:6px 14px;margin-bottom:22px}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--r)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;font-weight:700;text-decoration:none;border:2px solid #ffffff55;color:#fff}
+.btn.primary{background:#fff;color:var(--band);border-color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--s);outline-offset:3px}
+
+/* example card */
+.card{background:var(--panel);color:var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 30px 70px -30px #000c}
+.card .top{background:#081638;color:#fff;padding:22px 24px 20px}
+.card .top small{font-size:13px;color:#b9c5ea}
+.card .top b{display:block;font:700 24px "Red Hat Display",sans-serif;margin:4px 0 10px}
+.card .top span{display:flex;gap:8px;align-items:center;font-size:14.5px;font-weight:600;color:#dfe5fb}
+.card .top span i{width:9px;height:9px;border-radius:50%;background:#4fc28a}
+.card .body{padding:20px 24px 22px}
+.bar{display:flex;height:18px;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.bar span{height:100%}
+.cats{list-style:none;margin:0;padding:0;font-size:15px}
+.cats li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.cats i{width:12px;height:12px;border-radius:3px}
+.cats em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.card .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:var(--soft)}
+.card .facts span{background:var(--zone);border-radius:8px;padding:4px 10px}
+.card .facts b{color:var(--ink)}
+.cardnote{font-size:14px;color:#b9c5ea;margin-top:12px;text-align:center}
+
+/* problem */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.problems{display:grid;gap:0}
+.problems div{padding:18px 0;border-top:2px solid var(--ink)}
+.problems p{color:var(--soft);margin:0}
+.spectrum{margin-top:26px}
+.spectrum .bar{height:26px;border-radius:8px}
+.spectrum .ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);gap:12px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:28px;margin-top:30px}
+.step{border-top:6px solid var(--c);padding-top:16px}
+.step p{color:var(--soft);font-size:16px;margin:0}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 32px;margin-top:40px;list-style:none;padding:0}
+.kinds li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:12px;align-items:start}
+.kinds i{width:16px;height:16px;border-radius:4px;margin-top:5px}
+.kinds b{display:block}
+.kinds span{color:var(--soft);font-size:15.5px}
+
+/* privacy */
+.priv{background:var(--band);color:#fff}
+.priv .lead{color:#c4cdef}
+.leaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;margin-top:30px}
+.leaves h3{display:flex;gap:10px;align-items:center}
+.leaves h3 i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.leaves ul{margin:0;padding-left:20px;color:#dfe5fb}
+.leaves li{margin-bottom:8px}
+
+/* install */
+.install{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:start}
+ol.how{list-style:none;counter-reset:n;padding:0;margin:24px 0 0}
+ol.how li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+ol.how li::before{content:counter(n);width:36px;height:36px;border-radius:50%;background:var(--h);color:#fff;font:800 17px "Red Hat Display",sans-serif;display:grid;place-items:center}
+ol.how p{margin:0}
+.dl{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;font-weight:700;text-decoration:none;background:var(--h);color:#fff;margin-top:8px}
+.aside{background:var(--zone);border-radius:16px;padding:24px}
+.aside h3{margin-top:18px}
+.aside h3:first-child{margin-top:0}
+.aside p{font-size:16px;color:var(--soft)}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin-top:24px}
+.limits p{padding:14px 0;border-top:1px solid var(--line);margin:0;font-size:16px;color:var(--soft)}
+.limits b{display:block;color:var(--ink)}
+footer{font-size:15px;color:var(--soft)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media(max-width:860px){.hero .wrap>.grid,.split,.install{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="nav">
+   <a class="brand" href="./"><img src="extension/icons/48.png" alt="">Proof of Thought</a>
+   <nav aria-label="Sections"><a href="#problem">Problem</a><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a href="card/">Check a card</a></nav>
+  </div>
+  <div class="grid">
+   <div>
+    <div class="status"><i></i>Free prototype for Chrome</div>
+    <h1>Show how your writing was made</h1>
+    <p class="lead">Proof of Thought records your writing as you type, on your own computer, and builds a signed summary: how much is your own writing, and where AI helped, from a spelling fix to a pasted paragraph. Share it with a link that anyone can check.</p>
+    <div class="ctas"><a class="btn primary" href="#install">Install the extension</a><a class="btn" href="https://github.com/bradnemer/proof-of-thought">Source code</a></div>
+   </div>
+   <figure style="margin:0">
+    <div class="card" aria-label="Example summary card">
+     <div class="top"><small>Proof of Thought</small><b>The quiet collapse of the local paper</b><span><i></i>Signed and timestamped 14 December 2026</span></div>
+     <div class="body">
+      <div class="bar" id="exBar"></div>
+      <ul class="cats" id="exCats"></ul>
+      <div class="facts"><span><b>812</b> words</span><span><b>3</b> sessions</span><span><b>184</b> minutes writing</span><span><b>8</b> AI chats</span></div>
+     </div>
+    </div>
+    <figcaption class="cardnote">Example card, with made-up figures</figcaption>
+   </figure>
+  </div>
+ </div>
+</header>
+
+<main>
+<section class="band" id="problem">
+ <div class="wrap split">
+  <div>
+   <h2>Honest writers have no way to show their work</h2>
+   <p class="lead">Teachers, editors and readers now ask whether a piece was written with AI. The tools they reach for judge the finished text, and the writer has nothing to answer with.</p>
+   <div class="spectrum">
+    <div class="bar" id="spec" role="img" aria-label="AI help ranges from a spelling fix to writing a whole paragraph"></div>
+    <div class="ends"><span>A spelling fix</span><span>A whole paragraph</span></div>
+    <p style="font-size:15px;color:var(--soft);margin-top:10px">“Did you use AI?” has no yes-or-no answer. Help comes in many kinds.</p>
+   </div>
+  </div>
+  <div class="problems">
+   <div><h3>Detectors guess</h3><p>AI detectors score the finished text and can wrongly flag people's own writing. Researchers have found them especially likely to flag writers whose first language isn't English (<a href="https://arxiv.org/abs/2304.02819">Liang and others, 2023</a>).</p></div>
+   <div><h3>The process is invisible</h3><p>Drafts, rewrites and the hours spent thinking leave no trace in the final text. A writer who did the work can't prove it.</p></div>
+   <div><h3>Disclosure is all or nothing</h3><p>Asking an AI to check a fact and pasting in its paragraph are very different. A checkbox saying “AI was used” can't tell them apart.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band zone" id="how">
+ <div class="wrap">
+  <h2>Record the process, not just the result</h2>
+  <p class="lead">Instead of guessing from the finished text, Proof of Thought keeps a record of how it was made, and lets readers check that record for themselves.</p>
+  <div class="steps">
+   <div class="step" style="--c:var(--h)"><h3>Record</h3><p>Press Start in a text box or rich text editor. Every edit is recorded with its kind: typed, deleted, pasted, a spelling fix. Your chats with ChatGPT, Claude, Gemini, Copilot, Perplexity and DeepSeek are recorded too.</p></div>
+   <div class="step" style="--c:var(--i)"><h3>Sort</h3><p>Fixed rules sort every character of the final text into one of the kinds below. They are the same on every computer, so a reader recomputes exactly what you see. You confirm what each AI chat was for.</p></div>
+   <div class="step" style="--c:var(--f)"><h3>Seal</h3><p>Each event is chained to the one before, so nothing can be changed later without it showing. The summary is signed with a key made on your device and timestamped, so it shows when you wrote.</p></div>
+   <div class="step" style="--c:var(--g)"><h3>Share</h3><p>Share a summary card as a link. Readers open it in any browser, see the breakdown and checks, and paste your text to confirm it is the version the card covers. They don't need the extension.</p></div>
+  </div>
+  <ul class="kinds" id="kinds"></ul>
+ </div>
+</section>
+
+<section class="band priv" id="privacy">
+ <div class="wrap">
+  <h2>Your writing stays on your computer</h2>
+  <p class="lead">There is no account, and no server of ours that sees your writing. Everything is recorded and worked out in your own browser. You decide what to share, and see it before you share it.</p>
+  <div class="leaves">
+   <div style="--c:#4fc28a"><h3><i></i>Never leaves your device</h3><ul>
+    <li>Your text and every keystroke.</li>
+    <li>Your AI prompts and the replies you got.</li>
+    <li>The full record, unless you export the proof file yourself.</li>
+   </ul></div>
+   <div style="--c:var(--r)"><h3><i></i>The only things sent anywhere</h3><ul>
+    <li>A fingerprint (hash) of the record, once per writing session, to DigiCert's public timestamp service. Nothing about the text can be read from it.</li>
+    <li>The same fingerprint, mixed with a random number, to free OpenTimestamps servers that record it in Bitcoin.</li>
+    <li>Both can be turned off in the extension menu.</li>
+   </ul></div>
+   <div style="--c:var(--s)"><h3><i></i>When you share a card</h3><ul>
+    <li>It holds the title, the breakdown and a fingerprint of the text, never the text.</li>
+    <li>It travels inside the link, after the #. Browsers don't send that part to the website, so the checking page's host never sees it.</li>
+    <li>The optional replay video shows your whole text, so the extension warns you before you post one.</li>
+   </ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="install">
+ <div class="wrap install">
+  <div>
+   <h2>Install it in Chrome in two minutes</h2>
+   <p class="lead">It isn't in the Chrome Web Store yet, so you load it by hand. It's free.</p>
+   <a class="dl" href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the extension (ZIP)</a>
+   <ol class="how">
+    <li><p><b>Unzip the download.</b> You get a folder called <code>proof-of-thought-main</code>. Keep it somewhere it won't be deleted, because Chrome runs the extension from it.</p></li>
+    <li><p><b>Open <code>chrome://extensions</code></b> in Chrome (type it in the address bar) and turn on <b>Developer mode</b>, top right.</p></li>
+    <li><p><b>Click “Load unpacked”</b> and choose the <code>extension</code> folder inside <code>proof-of-thought-main</code>.</p></li>
+    <li><p><b>Pin it.</b> Click the puzzle-piece icon in Chrome's toolbar and pin Proof of Thought, so its button is always in reach.</p></li>
+    <li><p><b>Start writing.</b> Click into the text you're writing, then the Proof of Thought button, then Start recording. When you're done, press Stop and open the report to see your breakdown and share a card.</p></li>
+   </ol>
+  </div>
+  <div class="aside">
+   <h3>Checking someone's card</h3>
+   <p>Just open the link they sent. It opens on the <a href="card/">card page</a>, which checks it in your browser. You can also open a full proof file there.</p>
+   <h3>Updating</h3>
+   <p>Download the ZIP again and copy its contents over the old folder, in the same place. Then click the reload arrow on the extension in <code>chrome://extensions</code>. Your records are kept, as long as the folder doesn't move.</p>
+   <h3>Other browsers</h3>
+   <p>The extension works in Chrome for now. Cards can be checked in any browser, Safari included.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band zone">
+ <div class="wrap">
+  <h2>What it can and can't show</h2>
+  <p class="lead">A Proof of Thought card is evidence, not a verdict. Here is where its limits are.</p>
+  <div class="limits">
+   <p><b>Retyping can't be ruled out.</b>Someone could type an AI draft by hand from another screen. Typing patterns and revisions make that harder to hide, not impossible.</p>
+   <p><b>It sees only this browser.</b>AI used in a desktop app or on a phone leaves no trace, so text copied from there shows as pasted from elsewhere.</p>
+   <p><b>Gaps are marked, not hidden.</b>Text that appears while nothing is recording is counted as unobserved, and the card says how much there is.</p>
+   <p><b>It's an early prototype.</b>It hasn't yet been tested widely on live AI chat sites, which change often. Please report anything that looks wrong.</p>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap"><span>Proof of Thought, a prototype with public source code.</span><span><a href="https://github.com/bradnemer/proof-of-thought">Source code and plan on GitHub</a> · <a href="card/">Check a card</a></span></div>
+</footer>
+
+<script>
+{
+  const K = [
+    ['h', 'Human written', 'Typed by you, with no AI involved.'],
+    ['s', 'AI spell-checked', 'Spelling or grammar fixes from AI that you accepted.'],
+    ['f', 'AI fact-checked', 'Claims you asked an AI to check, then corrected yourself.'],
+    ['r', 'AI reviewed', 'Rewritten by you after AI critique. The words are yours.'],
+    ['i', 'AI-inspired', 'Typed by you after reading an AI reply on the same idea.'],
+    ['g', 'AI-generated', 'Pasted in from an AI reply, edited or not.'],
+    ['p', 'Pasted from elsewhere', 'Pasted from another site or document.'],
+    ['u', 'Unobserved', 'Appeared while nothing was recording.'],
+  ];
+  const example = { h: 64, s: 3, f: 4, r: 9, i: 8, g: 9, p: 1, u: 2 };
+  const shown = K.filter(([k]) => example[k] > 0);
+  document.getElementById('exBar').innerHTML = shown.map(([k]) => `<span style="width:${example[k]}%;background:var(--${k})"></span>`).join('');
+  document.getElementById('exCats').innerHTML = shown.filter(([k]) => example[k] >= 3).map(([k, n]) => `<li><i style="background:var(--${k})"></i>${n}<em>${example[k]}%</em></li>`).join('');
+  document.getElementById('spec').innerHTML = ['h', 's', 'f', 'r', 'i', 'g'].map((k) => `<span style="flex:1;background:var(--${k})"></span>`).join('');
+  document.getElementById('kinds').innerHTML = K.map(([k, n, d]) => `<li><i style="background:var(--${k})"></i><div><b>${n}</b><span>${d}</span></div></li>`).join('');
+}
+</script>
+</body>
+</html>
