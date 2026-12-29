@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support: install, update and uninstall | Proof of Thought</title>
+<meta name="description" content="How to install, update, uninstall and cleanly reinstall the Proof of Thought Chrome extension.">
+<link rel="icon" href="../extension/icons/48.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0f1730,#e8ecf8);--soft:light-dark(#4a5576,#a3aecb);
+--line:light-dark(#dde3f0,#22305a);--panel:light-dark(#ffffff,#0e1a3d);--zone:light-dark(#f3f5fb,#0b1532);
+--band:#0b1f4b;--deep:#071537;
+--hu:#2f55d4;--as:#e9a92a;--ai:#e0115f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:var(--tb,72px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,6vw,68px);font-weight:900;max-width:13ch;letter-spacing:-.01em}
+h2{font-size:clamp(30px,3.8vw,46px);font-weight:800;margin-bottom:14px;max-width:22ch}
+h3{font-size:20px;font-weight:700;line-height:1.25;margin-bottom:6px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--hu)}
+.band{padding-block:clamp(48px,7vw,104px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+.lead{font-size:19px;color:var(--soft);max-width:62ch}
+.zone{background:var(--zone)}
+.dark{background:var(--band);color:#fff}
+.dark .lead{color:#c4cdef}
+.sample{font-size:14px;color:var(--soft);margin-top:12px}
+.dark .sample{color:#9fb0e3}
+code{font:15px ui-monospace,Menlo,monospace;background:var(--zone);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;font-weight:700;text-decoration:none;border:2px solid #ffffff55;color:#fff}
+.btn.primary{background:#fff;color:var(--band);border-color:#fff}
+.btn.blue{background:var(--hu);border-color:var(--hu);color:#fff}
+a:focus-visible,button:focus-visible{outline:3px solid #7c9cf5;outline-offset:3px}
+
+.topbar{position:sticky;top:0;z-index:20;padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 14px max(5vw,16px,env(safe-area-inset-left,0px));transition:background-color .2s,box-shadow .2s}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px "Red Hat Display",sans-serif;color:#fff;text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:8px}
+.nav nav{display:flex;gap:2px;flex-wrap:wrap}
+.nav nav a{color:#dfe5fb;text-decoration:none;font-weight:500;padding:10px 12px;border-radius:20px;min-height:44px;display:inline-flex;align-items:center}
+.nav nav a:hover{background:#ffffff1a}
+.topbar{background:var(--band)}
+.head{background:var(--band);color:#fff;padding-block:clamp(32px,5vw,64px)}
+.head h1{font-size:clamp(36px,5vw,56px);max-width:none}
+.head .lead{color:#c4cdef;margin-top:16px}
+.jump{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+section.band{padding-block:clamp(40px,5vw,72px)}
+section .wrap,.head .wrap{max-width:1200px}
+section p a,section li a,footer a{color:light-dark(var(--hu),#8fa8ff)}
+.zone code{background:light-dark(#e4e9f6,#16224a)}
+ol.how{list-style:none;counter-reset:n;padding:0;margin:26px 0 0}
+ol.how li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+ol.how li::before{content:counter(n);width:36px;height:36px;border-radius:50%;background:var(--hu);color:#fff;font:800 17px "Red Hat Display",sans-serif;display:grid;place-items:center}
+ol.how p{margin:0}
+ol.how{max-width:860px}
+.warn{border-left:5px solid var(--ai);padding:4px 0 4px 18px;margin:20px 0 0}
+.after{margin-top:22px}
+footer{font-size:15px;color:var(--soft)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+ <div class="nav">
+  <a class="brand" href="../"><img src="../extension/icons/48.png" alt="">Proof of Thought</a>
+  <nav aria-label="Site"><a href="../">Home</a><a href="../#privacy">Privacy</a><a href="./" aria-current="page">Support</a></nav>
+ </div>
+</div>
+<header class="band head">
+ <div class="wrap">
+  <h1>Support</h1>
+  <p class="lead">How to install, update and remove Proof of Thought. The current version is 0.4.0. To see which one you have, type <b>chrome://extensions</b> in Chrome's address bar.</p>
+  <div class="jump"><a class="btn" href="#install">Install</a><a class="btn" href="#update">Update</a><a class="btn" href="#uninstall">Uninstall</a><a class="btn" href="#reinstall">Reinstall</a></div>
+ </div>
+</header>
+
+<main>
+<section class="band" id="install">
+ <div class="wrap">
+  <h2>Install</h2>
+  <p class="lead">(It isn't in the Chrome Web Store yet, so you add it by hand. It's free.)</p>
+  <a class="btn blue" href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the Chrome extension (ZIP)</a>
+  <ol class="how">
+   <li><p><b>Unzip the download.</b> You get a folder called <code>proof-of-thought-main</code>. Keep it somewhere it won't be deleted.</p></li>
+   <li><p><b>Open <code>chrome://extensions</code></b> in Chrome (type it in the address bar) and turn on <b>Developer mode</b>, top right.</p></li>
+   <li><p><b>Click “Load unpacked”</b> and choose the <code>extension</code> folder inside <code>proof-of-thought-main</code>.</p></li>
+   <li><p><b>Pin it.</b> Click the puzzle-piece icon in Chrome's toolbar and pin Proof of Thought.</p></li>
+   <li><p><b>Turn on your AI sites.</b> Click the Proof of Thought button and tick the AI chat sites you use. Chrome asks you to allow each one.</p></li>
+   <li><p><b>Start writing.</b> Click into your text, then the Proof of Thought button, then Start recording. Chrome asks you to allow each new site.</p></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band zone" id="update">
+ <div class="wrap">
+  <h2>Update and keep your records</h2>
+  <ol class="how">
+   <li><p><b><a href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the new ZIP</a></b> and unzip it.</p></li>
+   <li><p><b>Replace what's inside your old <code>proof-of-thought-main</code> folder</b> with the new files. Keep the folder where it is: if it moves, Chrome treats it as a new extension with none of your records.</p></li>
+   <li><p><b>Open <code>chrome://extensions</code></b> and click the reload arrow on Proof of Thought.</p></li>
+   <li><p><b>Reload any pages you were writing in.</b></p></li>
+  </ol>
+  <p class="after">Coming from a version before 0.4? Your records stay, but the old version's access to every website is taken away. Your documents show as paused: open each one, press Resume recording, and allow the site.</p>
+ </div>
+</section>
+
+<section class="band" id="uninstall">
+ <div class="wrap">
+  <h2>Uninstall completely</h2>
+  <p class="warn"><b>This permanently deletes every recording and report.</b> They can't be exported, so first make any time-lapse video you want to keep.</p>
+  <ol class="how">
+   <li><p><b>Open <code>chrome://extensions</code></b>, find Proof of Thought, click <b>Remove</b>, then confirm. If you see more than one copy, remove each. This deletes its recordings, settings and access to websites.</p></li>
+   <li><p><b>Delete the <code>proof-of-thought-main</code> folder and the ZIP file.</b> Chrome doesn't delete them for you.</p></li>
+   <li><p><b>Delete any downloads you don't want,</b> such as time-lapse videos, or proof files from an early version.</p></li>
+   <li><p><b>Quit Chrome completely and open it again,</b> so no open page is still running the old recorder.</p></li>
+  </ol>
+  <p class="after">If you added it to more than one Chrome profile, do this in each.</p>
+  <p>Version 0.1 could send an anonymous code to outside services to date your work. Those codes can't be called back, but they don't contain your writing and can't be turned back into it. Later versions send nothing.</p>
+ </div>
+</section>
+
+<section class="band zone" id="reinstall">
+ <div class="wrap">
+  <h2>Start fresh from an earlier version</h2>
+  <ol class="how">
+   <li><p><b><a href="#uninstall">Uninstall completely</a>,</b> following all four steps.</p></li>
+   <li><p><b><a href="#install">Install</a></b> from a new download, not the old ZIP.</p></li>
+   <li><p><b>Check the version.</b> On <code>chrome://extensions</code>, it should say 0.4.0 or later. It starts with no records and no access to any website.</p></li>
+  </ol>
+ </div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap"><span>©2027 Proof of Thought, a social art project</span><span><a href="https://github.com/bradnemer/proof-of-thought">Source code on GitHub</a></span></div>
+</footer>
+</body>
+</html>

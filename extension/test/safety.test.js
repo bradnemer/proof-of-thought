@@ -56,7 +56,7 @@ test('site patterns, and AI sites listed apart from writing sites', () => {
 });
 
 test('the homepage and sample report load nothing from other sites', () => {
-  for (const f of ['../../index.html', '../../report/index.html', '../../fonts/fonts.css']) {
+  for (const f of ['../../index.html', '../../report/index.html', '../../support/index.html', '../../fonts/fonts.css']) {
     const src = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /<(link|script|img|iframe)[^>]*(href|src)="(https?:)?\/\/|url\(["']?(https?:)?\/\/|@import/);
   }
