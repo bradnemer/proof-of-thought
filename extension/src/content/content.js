@@ -1,7 +1,7 @@
 // Runs in every page. Two jobs:
 //  1. In a document being recorded, turn each change to the text box into an
 //     edit event { pos, del, ins, kind } and send batches to the service worker.
-//  2. On AI chat sites, record prompts, replies and copies.
+//  2. On AI chat sites, ask the writer, then record prompts, replies and copies.
 // Nothing leaves the browser: events go to the extension's own storage.
 
 (() => {
@@ -231,17 +231,21 @@
   if (location.protocol !== 'https:' || !AI_SITES.includes(location.hostname)) return;
 
   const site = location.hostname;
+  let aiOn = false; // nothing below is captured until the writer says yes
   const quietMs = 4000;
   let composer = null;
   let lastPrompt = { text: '', t: 0 };
   let watching = null;
   loadDiff();
 
-  const aiSend = (event) => send({ type: 'ai', event });
+  const aiSend = async (event) => {
+    const r = await send({ type: 'ai', event });
+    if (!r?.ok) refresh();
+  };
   const newChatId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function capturePrompt(el) {
-    if (!el) return;
+    if (!el || !aiOn) return;
     const text = getText(el).trim();
     const now = Date.now();
     if (!text || (text === lastPrompt.text && now - lastPrompt.t < 3000)) return;
@@ -264,6 +268,7 @@
       clearTimeout(quiet);
       clearTimeout(cap);
       obs.disconnect();
+      if (!aiOn) return;
       const { diff } = await loadDiff();
       let reply = diff(before, root.innerText).ins;
       const echo = reply.indexOf(prompt);
@@ -300,7 +305,85 @@
   }, true);
 
   document.addEventListener('copy', () => {
+    if (!aiOn) return;
     const text = String(getSelection()).trim();
     if (text.length >= 20) aiSend({ type: 'ai_copy', t: Date.now(), site, text });
   }, true);
+
+  // ---------- asking first ----------
+
+  // A small panel in a closed shadow root, so the page's scripts cannot read
+  // it, and only real clicks count, so they cannot answer it.
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'closed' });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`
+    :host{all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647}
+    div{font:14px/1.45 system-ui,sans-serif;color:#0f1730;background:#fff;border:1px solid #dde3f0;border-radius:12px;box-shadow:0 8px 28px rgba(11,31,75,.22);padding:14px;width:300px;max-width:calc(100vw - 32px);box-sizing:border-box}
+    div.on{display:flex;align-items:center;gap:8px;width:auto;padding:6px 6px 6px 12px;border-radius:20px;font-size:13px}
+    b{display:block;margin-bottom:4px}
+    p{margin:0 0 10px;color:#4a5576}
+    i{width:9px;height:9px;border-radius:50%;background:#e0115f;flex:none}
+    button{font:600 13px system-ui,sans-serif;min-height:32px;padding:0 14px;border-radius:16px;border:1.5px solid #dde3f0;background:#fff;color:#0f1730;cursor:pointer;margin-right:8px}
+    button.yes{background:#2f55d4;border-color:#2f55d4;color:#fff}
+    .on button{min-height:28px;margin:0;padding:0 10px}
+    button:focus-visible{outline:3px solid #2f55d4;outline-offset:2px}`);
+  shadow.adoptedStyleSheets = [sheet];
+
+  const node = (tag, className, text) => {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text) n.textContent = text;
+    return n;
+  };
+  const button = (text, on, className) => {
+    const b = node('button', className, text);
+    b.addEventListener('click', async (e) => {
+      if (!e.isTrusted) return;
+      if (!on) aiOn = false; // stop at once, not when the answer comes back
+      await send({ type: 'aiChoose', on });
+      refresh();
+    });
+    return b;
+  };
+
+  function show(state) {
+    if (state !== 'ask' && state !== 'paused' && state !== 'on') return host.remove();
+    const box = node('div', state);
+    box.setAttribute('role', state === 'on' ? 'status' : 'region');
+    box.setAttribute('aria-label', 'Proof of Thought');
+    if (state === 'on') box.append(node('i'), node('span', '', 'Recording AI chats in this tab'), button('Stop', false));
+    else {
+      box.append(
+        node('b', '', state === 'paused' ? 'AI chat recording paused' : 'Record AI chats in this tab?'),
+        node('p', '', state === 'paused'
+          ? 'You haven\u2019t written for 30 minutes. Start again if this chat is for your document.'
+          : 'Proof of Thought can add them to the document you\u2019re writing. They stay on this computer.'),
+        button(state === 'paused' ? 'Start again' : 'Record', true, 'yes'),
+        button('Not now', false));
+    }
+    shadow.replaceChildren(box);
+    if (!host.isConnected) document.documentElement.append(host);
+  }
+
+  let shown = null;
+  let lapse = null;
+  async function refresh() {
+    const r = await send({ type: 'aiState' });
+    const state = r?.state || 'none';
+    aiOn = state === 'on';
+    clearTimeout(lapse);
+    if (aiOn) lapse = setTimeout(refresh, Math.min(r.left, 3600000) + 500);
+    if (state !== shown || (state !== 'none' && state !== 'off' && !host.isConnected)) show(state);
+    shown = state;
+  }
+
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === 'pot-ai') refresh();
+    return false;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refresh();
+  });
+  refresh();
 })();

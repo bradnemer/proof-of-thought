@@ -1,21 +1,19 @@
-// Draws the replay video on a canvas and records it in the browser.
+// Draws the time-lapse video on a canvas and records it in the browser.
 // Nothing is uploaded: the writer downloads the file and posts it themselves.
 
 import { getMeta, getEvents } from '../store.js';
 import { replay } from '../core/replay.js';
 import { classify, CATEGORIES } from '../core/classify.js';
 import { timeline, clockAt, signals } from '../core/signals.js';
-import { summarizeWithHash } from '../core/proof.js';
+import { summarize } from '../core/summary.js';
 import { LABELS } from '../core/labels.js';
-import { encodeCardForQr } from '../core/link.js';
 import { prepare, opsAt, Player, wrap } from '../core/film.js';
-import qrcode from '../vendor/qrcode.js';
 
 const W = 1920;
 const H = 1080;
 const FPS = 30;
 const INTRO = 3;
-const OUTRO = 10;
+const OUTRO = 6;
 
 const NAMES = { h: 'Human written', s: 'AI spell-checked', f: 'AI fact-checked', r: 'AI reviewed', i: 'AI-inspired', g: 'AI-generated', p: 'Pasted from elsewhere', u: 'Unobserved' };
 const COLOR = { h: '#2f55d4', s: '#7c9cf5', f: '#137f91', r: '#e9a92a', i: '#f0702f', g: '#e0115f', p: '#8a93a8', u: '#c9ced9' };
@@ -39,7 +37,6 @@ let player;
 let meta;
 let summary;
 let sig;
-let card = null; // { link, qr }
 let body = 30; // seconds of replay between intro and outro
 
 const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
@@ -56,7 +53,7 @@ async function load() {
   const tl = timeline(rep);
   film = prepare(rep, cls, tl, clockAt);
   player = new Player(film);
-  summary = await summarizeWithHash(events);
+  summary = summarize(events);
   sig = signals(rep);
   const auto = Math.round(Math.min(90, Math.max(15, (sig.activeMs / 60000) * 3)));
   body = params.get('seconds') ? Math.max(2, +params.get('seconds')) : auto;
@@ -122,7 +119,7 @@ function drawIntro(t) {
   ctx.globalAlpha = a;
   text('PROOF OF THOUGHT', W / 2, 380, { size: 28, weight: 600, color: '#b9c5ea', align: 'center' });
   text(fit(meta.title || 'Untitled', 1600, 76), W / 2, 490, { size: 76, weight: 700, color: '#fff', align: 'center' });
-  text('A replay of how this text was written, rebuilt from the writer\u2019s keystroke record.', W / 2, 570, { size: 32, color: '#dfe5fb', align: 'center' });
+  text('A time-lapse of how this text was written, rebuilt from the writer\u2019s keystroke record.', W / 2, 570, { size: 32, color: '#dfe5fb', align: 'center' });
   const first = film.ops[0]?.t;
   const when = first ? new Date(first).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   text(`${summary.words} words \u00b7 ${summary.sessions} session${summary.sessions === 1 ? '' : 's'} \u00b7 ${mmss(sig.activeMs)} active writing${when ? ' \u00b7 started ' + when : ''}`, W / 2, 640, { size: 28, color: '#b9c5ea', align: 'center' });
@@ -134,7 +131,7 @@ function drawReplay(progress) {
   player.seek(count);
   ctx.fillStyle = '#f3f5fb';
   ctx.fillRect(0, 0, W, H);
-  header('REPLAY');
+  header('TIME-LAPSE');
 
   // Clock and words, top right.
   const clock = film.end >= 2000 ? progress * film.end : (count / Math.max(1, film.ops.length)) * film.end;
@@ -228,37 +225,28 @@ function drawOutro(t) {
   ctx.fillStyle = NAVY;
   ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = Math.min(1, t / 0.6);
-  const lw = 800;
-  text('PROOF OF THOUGHT', 80, 130, { size: 24, weight: 600, color: '#b9c5ea' });
-  text(fit(meta.title || 'Untitled', lw, 56), 80, 200, { size: 56, weight: 700, color: '#fff' });
-  bar(80, 240, lw, 28, summary.counts, summary.characters);
+  const lw = 1100;
+  const lx = (W - lw) / 2;
+  // Centre the block, which grows with the number of categories.
+  const rows = CATEGORIES.filter((c) => summary.shares[c]).length;
+  ctx.save();
+  ctx.translate(0, Math.max(0, (H - (rows * 52 + 390 + (summary.removedChats ? 38 : 0))) / 2 - 105));
+  text('PROOF OF THOUGHT', lx, 130, { size: 24, weight: 600, color: '#b9c5ea' });
+  text(fit(meta.title || 'Untitled', lw, 56), lx, 200, { size: 56, weight: 700, color: '#fff' });
+  bar(lx, 240, lw, 28, summary.counts, summary.characters);
   let y = 326;
   for (const c of CATEGORIES) {
     if (!summary.shares[c]) continue;
-    roundRect(80, y - 22, 22, 22, 5, COLOR[c]);
-    text(NAMES[c], 120, y, { size: 32, color: '#fff' });
-    text(`${summary.shares[c]}%`, 80 + lw, y, { size: 34, weight: 700, color: '#fff', align: 'right' });
+    roundRect(lx, y - 22, 22, 22, 5, COLOR[c]);
+    text(NAMES[c], lx + 40, y, { size: 32, color: '#fff' });
+    text(`${summary.shares[c]}%`, lx + lw, y, { size: 34, weight: 700, color: '#fff', align: 'right' });
     y += 52;
   }
   y += 24;
-  text(`${summary.words} words \u00b7 ${summary.sessions} session${summary.sessions === 1 ? '' : 's'} \u00b7 ${summary.aiInteractions} AI chat${summary.aiInteractions === 1 ? '' : 's'}`, 80, y, { size: 26, color: '#b9c5ea' });
-  text(`${summary.observed}% observed while written`, 80, y + 38, { size: 26, color: '#b9c5ea' });
-  if (card) {
-    text('Scan the code to check the signed summary.', 80, 900, { size: 28, weight: 700, color: '#fff' });
-    text('It opens in your browser. Nothing is sent anywhere.', 80, 940, { size: 22, color: '#b9c5ea' });
-  }
-  text(`Record ${meta.head.slice(0, 16)}\u2026  Text ${summary.textHash.slice(0, 16)}\u2026`, 80, 1010, { size: 20, color: '#8fa0cf', font: MONO });
-  if (card) {
-    // As large as the frame allows, with a white quiet zone around it.
-    const n = card.qr.getModuleCount();
-    const cell = Math.floor(860 / (n + 8));
-    const size = cell * (n + 8);
-    const qx = W - 80 - size;
-    const qy = (H - size) / 2;
-    roundRect(qx, qy, size, size, 12, '#ffffff');
-    ctx.fillStyle = '#000';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (card.qr.isDark(r, c)) ctx.fillRect(qx + (c + 4) * cell, qy + (r + 4) * cell, cell, cell);
-  }
+  text(`${summary.words} words \u00b7 ${summary.sessions} session${summary.sessions === 1 ? '' : 's'} \u00b7 ${summary.aiInteractions} AI chat${summary.aiInteractions === 1 ? '' : 's'}`, lx, y, { size: 26, color: '#b9c5ea' });
+  text(`${summary.observed}% observed while written`, lx, y + 38, { size: 26, color: '#b9c5ea' });
+  if (summary.removedChats) text(`${summary.removedChats} AI chat${summary.removedChats === 1 ? '' : 's'} removed by the writer`, lx, y + 76, { size: 26, color: '#b9c5ea' });
+  ctx.restore();
   ctx.globalAlpha = 1;
 }
 
@@ -278,21 +266,8 @@ function pickType() {
   return '';
 }
 
-async function makeCard() {
-  const r = await chrome.runtime.sendMessage({ type: 'sign', proofId: id, video: true });
-  if (!r?.ok) throw new Error(r?.reason || 'signing failed');
-  const { link, prefix, payload } = await encodeCardForQr(r.proof);
-  const qr = qrcode(0, 'M');
-  qr.addData(prefix, 'Byte');
-  qr.addData(payload, 'Alphanumeric');
-  qr.make();
-  return { link, qr, proof: r.proof };
-}
-
 async function make() {
   $('make').disabled = true;
-  $('status').textContent = 'Signing the summary\u2026';
-  card = await makeCard();
   const type = pickType();
   const stream = canvas.captureStream(FPS);
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
@@ -321,7 +296,7 @@ async function make() {
   $('preview').src = url;
   const a = $('download');
   a.href = url;
-  a.download = `proof-of-thought-${(meta.title || 'replay').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'replay'}.${ext}`;
+  a.download = `proof-of-thought-${(meta.title || 'time-lapse').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'time-lapse'}.${ext}`;
   a.dataset.size = String(blob.size);
   $('result').hidden = false;
   $('ytTitle').value = `Proof of Thought: ${meta.title || 'Untitled'}`;
@@ -332,17 +307,11 @@ async function make() {
 
 function description() {
   const lines = [
-    `A replay of how "${meta.title || 'Untitled'}" was written, rebuilt from the keystroke record kept on the writer\u2019s device. Nothing was screen-recorded.`,
+    `A time-lapse of how "${meta.title || 'Untitled'}" was written, rebuilt from the keystroke record kept on the writer\u2019s device. Nothing was screen-recorded.`,
     '',
     ...CATEGORIES.filter((c) => summary.shares[c]).map((c) => `${NAMES[c]}: ${summary.shares[c]}%`),
     '',
-    `${summary.words} words, ${summary.sessions} writing session${summary.sessions === 1 ? '' : 's'}, ${summary.aiInteractions} AI chat${summary.aiInteractions === 1 ? '' : 's'}, ${summary.observed}% observed while written.`,
-    '',
-    'Check the signed summary (opens in your browser, nothing is sent anywhere):',
-    card.link,
-    '',
-    `Record fingerprint: ${meta.head}`,
-    `Text fingerprint (SHA-256): ${summary.textHash}`,
+    `${summary.words} words, ${summary.sessions} writing session${summary.sessions === 1 ? '' : 's'}, ${summary.aiInteractions} AI chat${summary.aiInteractions === 1 ? '' : 's'}, ${summary.observed}% observed while written.${summary.removedChats ? ` ${summary.removedChats} AI chat${summary.removedChats === 1 ? '' : 's'} removed by the writer.` : ''}`,
   ];
   return lines.join('\n');
 }
@@ -361,9 +330,8 @@ $('copyDesc').addEventListener('click', async () => {
 window.__pot = {
   ready: () => !!film,
   frame: async (t) => {
-    if (!card) card = await makeCard();
     draw(t);
-    return { intro: INTRO, body, outro: OUTRO, link: card.link };
+    return { intro: INTRO, body, outro: OUTRO };
   },
 };
 

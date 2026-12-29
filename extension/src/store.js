@@ -1,10 +1,15 @@
 // Storage layout in chrome.storage.local:
 //   proofs              { [id]: meta }   one entry per recorded document
-//   ev:<id>:<n>         events n*200 .. n*200+199 of a proof
+//   ev:<id>:<n>         events n*200 .. n*200+199 of a record
 //   settings            { nano }
-// The signing key is not here: see keys.js. The service worker closes this
-// storage to content scripts. Only the service worker writes events, so the
-// hash chain has one writer.
+//   layout              version of this layout, see upgrade() in background.js
+// And in chrome.storage.session, gone when Chrome closes:
+//   ai                  { [tabId]: { site, proofId, at, ids } }  see ai.js
+// The service worker closes this storage to content scripts, and is the only
+// writer of events.
+//
+// `count` in a meta is the number of events ever added. Removing an AI chat
+// leaves its chunk shorter and does not lower the count.
 
 export const CHUNK = 200;
 

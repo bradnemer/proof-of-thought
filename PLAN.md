@@ -6,8 +6,10 @@ Proof of Thought is a browser extension that records how a piece of writing was 
 
 - **Who it's for:** individual writers (bloggers, journalists, freelancers). Classrooms and publications come later.
 - **Editors:** plain text boxes and rich text editors. Google Docs is left out for now.
-- **What a reader sees:** a summary card, shared as a self-contained link or as a proof file. Writers can also post a replay video that ends with the card's QR code.
-- **Server:** none of our own. Summary cards travel inside the link and are checked on a static page. The extension makes no outside connections.
+- **What the extension does:** three things only. It records the session, analyzes it with Chrome's on-device model, and makes a time-lapse video. There are no summary cards, proof files, links or signatures.
+- **What a reader sees:** the time-lapse video, if the writer shares it.
+- **Server:** none. The extension makes no outside connections.
+- **AI chats:** recorded only in tabs where the writer says yes, into one document, and paused after 30 minutes without writing. The writer can remove any chat.
 
 ## What it measures
 
@@ -29,7 +31,7 @@ Alongside these, the report shows process signals (revision ratio, thinking paus
 1. **Evidence, not proof.** The report never claims certainty. It shows what was observed and what was not.
 2. **The writing never leaves the device.** Only what the writer chooses to share goes out.
 3. **The writer sees everything first.** Nothing is shared until the writer has reviewed it.
-4. **Scores are reproducible.** The percentages come from fixed rules and one pinned embedding model, so every device and every checker gets the same numbers. No LLM output feeds the scores.
+4. **Fixed rules, with one judgement.** The percentages come from fixed rules. The on-device model only decides what each AI chat was for, and the writer can change its answer.
 5. **One install, no setup.** No accounts, API keys or model configuration are needed to get a report.
 
 ## Architecture
@@ -37,31 +39,29 @@ Alongside these, the report shows process signals (revision ratio, thinking paus
 All of the following runs in the browser extension (Chrome, Manifest V3).
 
 1. **Capture.** A content script records `beforeinput`, `input`, selection, paste and undo events in the editor, with time and cursor position. Editors that draw text on a canvas (Google Docs) need their own adapter.
-2. **Watch AI tools.** The extension recognises AI chat sites, side panels and in-editor AI suggestions. It records the writer's prompts, and hashes each AI reply so a later paste can be matched to it.
+2. **Watch AI tools.** The extension recognises AI chat sites, side panels and in-editor AI suggestions. After the writer agrees for that tab, it records prompts and replies, so a later paste can be matched to them.
 3. **Track origin per character.** Each inserted span carries an origin tag that survives later edits.
 4. **Classify.** Fixed rules turn the history into the six categories: an accepted correction is spell-checked; a "verify this" chat is fact-checked; a critique followed by the writer's own rewrite is reviewed; overlapping ideas with no copied text is inspired; inserted AI text is generated.
-5. **Seal.** Events are hash-chained and signed with a key created on the device. Proofs carry the date of signing by the writer's own clock, and say that no outside service confirms it.
-6. **Report.** The summary, timeline and AI ledger are built locally. The writer shares a summary card link, or a full proof file that a reader can replay.
+5. **Report and video.** The summary, timeline and AI ledger are built locally. The writer can make a time-lapse video from them.
 
 ## Models
 
 | Role | Model | Where it runs | Affects scores? |
 |---|---|---|---|
 | Spotting AI-inspired text | EmbeddingGemma, one pinned version and compression setting; all-MiniLM-L6-v2 fallback on low-end machines | In the browser (Transformers.js) | Yes |
-| Suggesting what an AI chat was for | **Gemini Nano**, Chrome's built-in model | In the browser (Prompt API) | No |
-| Optional deeper review for a teacher or editor | Claude Opus 5.5 | Cloud, on the reader's side, only for proofs shared at full-replay level | No |
+| Deciding what an AI chat was for | **Gemini Nano**, Chrome's built-in model | In the browser (Prompt API) | Yes: spell-checked, fact-checked and reviewed depend on it |
 
 ### Gemini Nano
 
-Gemini Nano is the model for one job: **suggesting the purpose of each AI chat** (spelling, fact check, review, ideas or drafting). The writer always confirms or corrects the suggestion.
+Gemini Nano is the model for one job: **working out the purpose of each AI chat** (spelling, fact check, review, ideas or drafting). Its answer is used straight away, and the writer can change it.
 
 - **Why Gemini Nano.** It is built into Chrome, so there is nothing to download or configure, and Google says it processes data on the device. It is strong enough for a short, five-way classification of one prompt.
 - **What it receives.** Only the prompt the writer typed into the AI chat. Never the keystroke log, the essay or the AI's reply.
 - **How it is called.** Check `LanguageModel.availability()` first. If the model is available, create a session with a short fixed system prompt listing the five labels, and ask for one label per chat prompt, constrained to the five values where the API supports a response schema. Run it in the extension's offscreen document or side panel, not the content script.
-- **When it is not available** (not Chrome, under about 22 GB of free disk space, a phone or most Chromebooks, or the writer turned it off): the writer picks the label from a list. Nothing else changes.
+- **When it is not available** (not Chrome, under about 22 GB of free disk space, a phone or most Chromebooks, or the writer turned it off): keywords decide, and the writer can change the label. Nothing else changes.
 - **Optional fallback.** On browsers without Gemini Nano, the writer can opt in to Qwen3 1.7B (Apache 2.0) through WebLLM, an approximately 1 GB download.
-- **Setting.** A "Suggest chat purposes on this device" switch, on by default for individuals and off by default under assignment links from teachers and editors.
-- **Limits.** Gemini Nano is never used for scoring. It has a small context window, its version changes when Chrome updates, and it cannot judge the hard cases (whether an idea was borrowed or common). Those go to the optional cloud review.
+- **Setting.** A "Work out what each AI chat was for" switch, on by default.
+- **Limits.** Gemini Nano does not judge the text itself. It has a small context window, its version changes when Chrome updates, and it cannot judge the hard cases (whether an idea was borrowed or common).
 - **Privacy wording.** The product's promise is about its own code: "Your writing never leaves your device." It does not rely on Google's statements about Gemini Nano.
 - **Acceptance test.** Collect about 200 real chat prompts, label them by hand, and run Gemini Nano on them. Keep it if it agrees on about 9 in 10 or better; otherwise drop it and ask the writer to pick. Run the same test on Qwen3 1.7B and a 4B model to check whether either is worth its download.
 
@@ -71,29 +71,26 @@ From the [UX options canvas](https://claude.ai/artifact/KcTrd4dvTZwbWSG3HTCoY8):
 
 - **Setup:** recording starts per document for individuals; classrooms and publications (later) would use assignment links that state the AI rules.
 - **While writing:** a quiet status badge in the toolbar; the extension icon always shows when recording is on.
-- **When AI text arrives:** the writer labels each AI chat's purpose (pre-filled by Gemini Nano), and pasted AI text is matched and tagged automatically as a safety net.
-- **Before sharing:** the writer reviews the record, can add notes to AI events, and chooses a summary card link or a full proof file. Sessions can be deleted but never edited.
-- **What readers see:** a summary card (option B). A byline badge that links to the card, and a "Writing facts" label for print, can follow.
-- **Checking:** anyone can open the card link, and paste the text to check it is the version the card covers. Partial or edited proofs say exactly what is wrong.
+- **When AI text arrives:** the extension asks before recording an AI chat tab. The on-device model labels each chat's purpose, and pasted AI text is matched and tagged automatically.
+- **Before sharing:** the writer reviews the record, changes purposes and removes AI chats that do not belong. The report and video say when a chat was removed.
+- **What readers see:** the time-lapse video.
 - **No screen video.** The replay is rebuilt from the event log.
 
-## No server of our own
+## No server, cards or proofs
 
-The first release runs without a server we operate, so there is nothing of the writer's for us to store, secure or lose.
+There is nothing of the writer's for us to store, secure or lose.
 
-- **Summary card links.** The extension signs the summary, compresses it and puts it after the `#` in a link to a static checking page. Browsers do not send that part of a link to the website, so the page's host sees only that someone opened it. The page checks the signature in the reader's browser. Readers do not need the extension. The page can be hosted as plain files, for example on GitHub Pages from this repository.
-- **What this gives up.** A card cannot be withdrawn once the link is shared. There are no view counts.
-- **No timestamp service.** Version 0.1 sent a hash of the record to DigiCert, and to OpenTimestamps for a Bitcoin anchor. Both were removed in version 0.2: they revealed the writer's internet address and when they wrote, and needed code that reads untrusted data from outside. The cost is that dates rest on the writer's own clock. If confirmed dates matter later, add one service, used only when the writer asks for a date.
-- **Replay video.** For writing that will be published anyway, the extension can make a sped-up replay video for YouTube or similar. It ends with the summary and a QR code holding a compact signed card. The platform's publish date is a public date the writer cannot change. The video publishes the whole text and how it was written; AI prompts and replies are shown only as markers. A video is evidence for people to watch; only the signed card it links to can be checked.
-- **Proof files.** A writer can send the full proof file instead. A reader checks it with the extension's checking page, which replays every event.
-- **Later, if needed.** Assignment links for teachers and editors, and short links, would need a small server. Neither is needed for individual writers. [SERVER.md](SERVER.md) describes that server, public blockchain options and more ways to prove without a server.
+- **Time-lapse video.** Made on the writer's computer and shared by the writer. It shows the whole text and how it was written; AI prompts and replies appear only as markers. A platform such as YouTube adds a public date the writer cannot change.
+- **What was removed.** Version 0.1 sent hashes to DigiCert and OpenTimestamps; version 0.2 removed that because it revealed the writer's internet address and when they wrote. Version 0.3 removed summary cards, the public card page, proof files, signatures and the tamper-evident log behind them. No cards had been shared.
+- **What this gives up.** A reader cannot check the figures independently. A video is evidence to watch, not a certificate.
+- **Shelved.** [SERVER.md](SERVER.md) is the old design for a server that hosted cards.
 
 ## Related services
 
 Other products working on the same question, to watch and compare against:
 
 - [Pangram](https://www.pangram.com) detects AI-generated text from the text alone. Proof of Thought takes the opposite approach: it records how the text was made rather than judging the finished text.
-- [iA Writer](https://ia.net/writer) is a writing app that marks which parts of a document were written by the author and which were pasted in, for example from an AI. Proof of Thought does similar tracking in the browser, across editors and AI chat sites, and adds signed, checkable proofs.
+- [iA Writer](https://ia.net/writer) is a writing app that marks which parts of a document were written by the author and which were pasted in, for example from an AI. Proof of Thought does similar tracking in the browser, across editors and AI chat sites.
 - [HeyGen Identity Vault](https://help.heygen.com/en/articles/18991470-identity-vault-how-we-protect-your-identity-on-heygen) is HeyGen's help article on how the AI video service protects people's identities on its platform. It is a comparison from the AI-generation side: protecting a person's likeness, where Proof of Thought proves a writer's process. (Not yet read in full; the build environment could not reach the page.)
 
 ## Known limits
@@ -113,9 +110,10 @@ Other products working on the same question, to watch and compare against:
 
 Steps 1, 2, 3, 5 and 6 are built in the `extension/` prototype. EmbeddingGemma (step 4) is still to do. The README lists the prototype's limits.
 
-1. Extension skeleton: capture in plain text areas and content-editable editors, local event log, hash chain.
+1. Extension skeleton: capture in plain text areas and content-editable editors, local event log.
 2. AI tool detection and paste matching.
 3. Gemini Nano chat-purpose suggestion with the manual fallback.
 4. EmbeddingGemma for AI-inspired scoring.
 5. Report generation from the real log, using `report/index.html` as the template.
-6. Summary card links and verification, with no server of our own.
+6. Time-lapse video.
+7. Access to chosen sites only, in place of every site.

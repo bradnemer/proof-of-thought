@@ -1,19 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import zlib from 'node:zlib';
 import { fromExtension, pageSite, aiHost, siteOf, cleanEdits, cleanAi, AI_SITES } from '../src/guard.js';
-import { decodeCard, encodeCard, encodeCardForQr, MAX_CARD_BYTES } from '../src/core/link.js';
-import { signProof, verifyProof, cleanSummary, FORMAT } from '../src/core/proof.js';
 
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
-const summary = (shares = { h: 100 }) => ({ words: 3, sessions: 1, activeMinutes: 1, aiInteractions: 0, observed: 100, shares, textHash: 'x' });
-
-async function signed(over = {}) {
-  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-  return signProof({ format: FORMAT, level: 'summary', doc: { title: 'T' }, summary: summary(), chain: { head: 'a', count: 1 }, createdAt: '2026-12-20T09:00:00Z', ...over }, k.privateKey, await crypto.subtle.exportKey('jwk', k.publicKey));
-}
-
 test('extension pages are recognised by origin, including those in tabs', () => {
   const ext = { id: ID, origin: `chrome-extension://${ID}` };
   assert.ok(fromExtension(ext, ID));
@@ -46,32 +36,6 @@ test('the content script and the service worker agree on the AI sites', () => {
   const src = fs.readFileSync(new URL('../src/content/content.js', import.meta.url), 'utf8');
   const list = src.match(/const AI_SITES = \[(.*?)\]/s)[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1));
   assert.deepEqual(list, AI_SITES);
-});
-
-test('card links survive a round trip, and oversized ones are refused', async () => {
-  const p = await signed();
-  assert.deepEqual(await decodeCard((await encodeCard(p)).split('/').pop()), p);
-  assert.deepEqual(await decodeCard((await encodeCardForQr(p)).link.split('/').pop()), p);
-  const bomb = zlib.deflateRawSync(Buffer.from(JSON.stringify({ a: 'A'.repeat(MAX_CARD_BYTES + 1) }))).toString('base64url');
-  await assert.rejects(decodeCard('#p=' + bomb), /far more data/);
-});
-
-test('figures that are not plain numbers are refused, even when signed', async () => {
-  for (const bad of ['10%;position:fixed', '10', Infinity, -1, 101, {}, [5]]) assert.equal(cleanSummary(summary({ h: bad })), null);
-  const r = await verifyProof(await signed({ summary: summary({ h: '10%;background:url(https://x.test)' }) }));
-  assert.equal(r.ok, false);
-  assert.equal(r.summary, null);
-  for (const junk of [null, {}, { summary: null }, 'text']) assert.equal((await verifyProof(junk)).ok, false);
-});
-
-test('proofs signed by version 0.1 with timestamps still check out, without a confirmed date', async () => {
-  const p = await signed({ timestamps: [{ head: 'a', token: 'old', certs: [] }] });
-  p.anchors = [{ head: 'a', ots: 'old' }];
-  const r = await verifyProof(p);
-  assert.equal(r.ok, true);
-  assert.ok(r.checks.some((c) => c.info && c.label === 'Date not independently confirmed'));
-  delete p.timestamps;
-  assert.equal((await verifyProof(p)).ok, false);
 });
 
 test('the extension asks for no outside connections', () => {

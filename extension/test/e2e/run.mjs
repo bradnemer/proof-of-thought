@@ -1,5 +1,5 @@
 // End-to-end check: load the unpacked extension, record typing, a fake AI
-// chat, a paste of its reply, then read the report and export a proof.
+// chat, a paste of its reply, then read the report and make the video.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;
@@ -28,7 +28,6 @@ try {
   if (!sw) sw = await ctx.waitForEvent('serviceworker');
   const extId = sw.url().split('/')[2];
 
-  // Upgrade from version 0.1: its readable key must be moved, kept, and deleted.
   const popupUrl = `chrome-extension://${extId}/src/pages/popup.html`;
   const setup = await ctx.newPage();
   await setup.goto(popupUrl);
@@ -37,19 +36,15 @@ try {
   for (const [who, w] of [['worker', sw], ['page', setup]]) {
     if (await w.evaluate((u) => fetch(u, { mode: 'no-cors' }).then(() => true, () => false), base + '/leak')) fail(`the extension's ${who} can connect out`);
   }
-  const oldX = await setup.evaluate(async () => {
-    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-    const jwk = { publicJwk: await crypto.subtle.exportKey('jwk', pair.publicKey), privateJwk: await crypto.subtle.exportKey('jwk', pair.privateKey) };
-    await new Promise((ok) => {
-      const o = indexedDB.open('proof-of-thought', 1);
-      o.onsuccess = () => {
-        const t = o.result.transaction('keys', 'readwrite');
-        t.objectStore('keys').clear();
-        t.oncomplete = () => { o.result.close(); ok(); };
-      };
+  // Leave behind what version 0.1 stored: a key, a signed record and full addresses.
+  await setup.evaluate(async () => {
+    indexedDB.open('proof-of-thought', 1);
+    await chrome.storage.local.remove('layout');
+    await chrome.storage.local.set({
+      deviceKey: { privateJwk: { d: 'secret' } },
+      proofs: { old: { id: 'old', docKey: 'https://a.test/x', host: 'a.test', title: 'Old', updatedAt: 1, count: 2, head: 'ff', stamps: [1], anchors: [1] } },
+      'ev:old:0': [{ type: 'start', t: 1, i: 0, h: 'aa', url: 'https://a.test/x?token=secret' }, { type: 'edit', t: 2, i: 1, h: 'bb', pos: 0, del: 0, ins: 'Hi', kind: 'typed' }],
     });
-    await chrome.storage.local.set({ deviceKey: jwk });
-    return jwk.publicJwk.x;
   });
   await ctx.close();
   ctx = await launch();
@@ -63,15 +58,13 @@ try {
   const after = await ctx.newPage();
   await after.goto(popupUrl);
   await after.waitForTimeout(500);
-  const moved = await after.evaluate(async () => {
-    const { deviceKey } = await import('../keys.js');
-    const left = Object.keys(await chrome.storage.local.get('deviceKey')).length;
-    const k = await deviceKey();
-    return { x: k.publicJwk.x, extractable: k.privateKey.extractable, left };
-  });
-  if (moved.x !== oldX || moved.extractable || moved.left) fail('old key was not moved safely: ' + JSON.stringify(moved));
+  const all = await after.evaluate(() => chrome.storage.local.get(null));
+  if (/secret|deviceKey|stamps|anchors|"h"/.test(JSON.stringify(all))) fail('old signing data or addresses are still stored: ' + JSON.stringify(all));
+  if (all['ev:old:0']?.[1].ins !== 'Hi' || all['ev:old:0'][0].host !== 'a.test') fail('the old record was damaged: ' + JSON.stringify(all));
+  if ((await after.evaluate(() => indexedDB.databases())).length) fail('the old key database is still there');
+  await after.evaluate(() => chrome.runtime.sendMessage({ type: 'remove', proofId: 'old' }));
   await after.close();
-  console.log('old key moved; outside connections blocked');
+  console.log('old records upgraded; outside connections blocked');
 
   const page = await ctx.newPage();
   await page.goto(base + '/essay');
@@ -94,12 +87,74 @@ try {
   // Fake AI chat: an ideas prompt, then a drafting prompt whose reply is copied.
   const chat = await ctx.newPage();
   await chat.goto('https://chatgpt.com/');
+  await chat.waitForTimeout(500);
+  const stored = (needle) => popup.evaluate(async (n) => JSON.stringify(await chrome.storage.local.get(null)).includes(n), needle);
+  const tabIs = async (want) => {
+    const got = await popup.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'status', tabId: (await chrome.tabs.query({ url: 'https://chatgpt.com/*' }))[0].id })).ai.state);
+    if (got !== want) fail(`AI tab should be ${want}, is ${got}`);
+  };
+  // The panel is in a closed shadow root, out of reach of selectors, so click by position.
+  const YES = [1015, 852];
+  const NO = [1100, 852];
+  const STOP = [1230, 864];
+  await chat.screenshot({ path: path.join(shots, 'ai-ask.png') });
+  // Before an answer, and after a no, nothing is recorded.
+  await tabIs('ask');
+  await chat.fill('#box', 'private one');
+  await chat.click('#send');
+  await chat.evaluate(() => { const h = document.documentElement.lastElementChild; h.click(); h.shadowRoot?.querySelector('button')?.click(); });
+  await tabIs('ask');
+  await chat.mouse.click(...NO);
+  await chat.waitForTimeout(300);
+  await tabIs('off');
+  await chat.fill('#box', 'private two');
+  await chat.click('#send');
+  await chat.waitForTimeout(400);
+  if (await stored('private ')) fail('a prompt was recorded without permission');
+  // Change of mind in the extension menu, then stop and start in the page.
+  await popup.evaluate(async (proofId) => chrome.runtime.sendMessage({ type: 'aiSet', proofId, tabId: (await chrome.tabs.query({ url: 'https://chatgpt.com/*' }))[0].id }), proofId);
+  await chat.waitForTimeout(300);
+  await chat.screenshot({ path: path.join(shots, 'ai-on.png') });
+  await tabIs('on');
+  await chat.mouse.click(...STOP);
+  await chat.waitForTimeout(300);
+  await tabIs('off');
+  // Go back to not answered, as a new recording does, then say yes in the page.
+  await popup.evaluate(async () => {
+    await chrome.storage.session.remove('ai');
+    for (const t of await chrome.tabs.query({ url: 'https://chatgpt.com/*' })) await chrome.tabs.sendMessage(t.id, { type: 'pot-ai' }).catch(() => {});
+  });
+  await chat.waitForTimeout(300);
+  await chat.mouse.click(...YES);
+  await chat.waitForTimeout(300);
+  await tabIs('on');
   await chat.fill('#box', 'What are some examples of communities replacing papers?');
   await chat.click('#send');
   await chat.waitForTimeout(5200);
   await chat.fill('#box', 'Write a summary of research on news deserts');
   await chat.click('#send');
   await chat.waitForTimeout(5200);
+
+  // Half an hour without writing pauses the tab. Move the clocks back to test it.
+  const shift = (ms) => popup.evaluate(async ([id, ms]) => {
+    const { proofs } = await chrome.storage.local.get('proofs');
+    proofs[id].editedAt += ms;
+    const { ai } = await chrome.storage.session.get('ai');
+    for (const e of Object.values(ai)) e.at += ms;
+    await chrome.storage.local.set({ proofs });
+    await chrome.storage.session.set({ ai });
+  }, [proofId, ms]);
+  await shift(-31 * 60000);
+  await tabIs('paused');
+  await chat.fill('#box', 'private three');
+  await chat.click('#send');
+  await chat.waitForTimeout(400);
+  if (await stored('private ')) fail('a prompt was recorded while paused');
+  await chat.screenshot({ path: path.join(shots, 'ai-paused.png') });
+  await chat.mouse.click(...YES);
+  await chat.waitForTimeout(300);
+  await tabIs('on');
+  console.log('AI tab: asks, declines, stops and pauses');
 
   // Paste the AI reply's second sentence into the essay.
   await page.bringToFront();
@@ -128,7 +183,7 @@ try {
   const countNow = () => popup.evaluate(async (id) => (await chrome.storage.local.get('proofs')).proofs[id].count, proofId);
   const store = await inPage(page, `chrome.storage.local.get(null).then(() => 'readable', () => 'blocked')`);
   if (store !== 'blocked') fail('a page can read extension storage');
-  for (const type of ['status', 'sign', 'start', 'stop', 'remove', 'label']) {
+  for (const type of ['status', 'start', 'stop', 'remove', 'label', 'removeChat', 'aiSet']) {
     const got = await inPage(page, ask({ type, tabId, proofId, level: 'full', chatId: 'x', label: 'review' }));
     if (got !== '"refused"') fail(`a page can send ${type}: ${String(got).slice(0, 80)}`);
   }
@@ -151,6 +206,13 @@ try {
   console.log('page attacks refused');
 
   const report = await ctx.newPage();
+  // Stand in for Chrome's built-in model, which this browser does not have.
+  await report.addInitScript(() => {
+    window.LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({ clone: async () => ({ prompt: async (p) => JSON.stringify({ label: /Write/.test(p) ? 'drafting' : 'ideas' }), destroy() {} }), destroy() {} }),
+    };
+  });
   await report.goto(`chrome-extension://${extId}/src/pages/report.html?id=${proofId}`);
   await report.waitForSelector('#cats li');
   await report.waitForTimeout(800);
@@ -165,7 +227,7 @@ try {
   if (ledger !== 2) fail('expected 2 AI chats in the ledger, got ' + ledger);
   const checks = await report.locator('#checks li b').allInnerTexts();
   console.log(checks.join(' | '));
-  if (!checks[0].includes('unaltered')) fail('chain not intact');
+  if (!checks.includes('Every edit replays cleanly')) fail('edits did not replay');
 
   const spans = await report.locator('#doc span').evaluateAll((ns) => ns.map((n) => [n.dataset.c, n.textContent]));
   const catOf = (needle) => spans.find(([, t]) => t.includes(needle))?.[0];
@@ -177,67 +239,24 @@ try {
   if (catOf('community reporters') !== 'i') fail('inspired text should be i, is ' + catOf('community reporters'));
   await report.screenshot({ path: path.join(shots, 'report.png'), fullPage: true });
 
-  // Confirm a label, then export and verify a full proof.
-  await report.locator('#ledger tbody tr').first().locator('select').selectOption('review');
-  await report.waitForTimeout(800);
-  const src = await report.locator('#ledger tbody tr').first().locator('.src').last().innerText();
-  if (!src.includes('Confirmed')) fail('label not confirmed: ' + src);
-  const proof = await report.evaluate(() => chrome.runtime.sendMessage({ type: 'sign', proofId: new URLSearchParams(location.search).get('id'), level: 'full' }));
-  if (proof.proof.signature.publicKey.x !== oldX) fail('the proof was not signed with the kept key');
-  const startEvent = proof.proof.events.find((e) => e.type === 'start');
-  if (startEvent.url || startEvent.host !== 'localhost') fail('a full address was recorded: ' + JSON.stringify(startEvent));
-  if ('timestamps' in proof.proof || 'anchors' in proof.proof) fail('proof still has timestamps');
-  const verify = await ctx.newPage();
-  await verify.goto(`chrome-extension://${extId}/src/pages/verify.html`);
-  const file = path.join(profile, 'proof.json');
-  fs.writeFileSync(file, JSON.stringify(proof.proof));
-  await verify.setInputFiles('#file', file);
-  await verify.fill('#text', live);
-  await verify.click('#go');
-  await verify.waitForSelector('.verdict');
-  const verdict = await verify.locator('.verdict').innerText();
-  console.log('verify:', verdict, '|', (await verify.locator('li b').allInnerTexts()).join(' | '));
-  if (!verdict.includes('checks out') || verdict.includes('not')) fail('proof did not verify');
-  await verify.screenshot({ path: path.join(shots, 'verify.png'), fullPage: true });
+  // The model's answers are saved; the writer can change one, or remove a chat.
+  const row = report.locator('#ledger tbody tr').first();
+  const source = () => row.locator('.src').last().innerText();
+  if (!(await source()).includes('built-in model')) fail('model label not used: ' + (await source()));
+  await row.locator('select').selectOption('review');
+  await report.waitForTimeout(500);
+  if (!(await source()).includes('Set by you')) fail('writer label not used: ' + (await source()));
+  const starts = await popup.evaluate(async (id) => (await chrome.storage.local.get(`ev:${id}:0`))[`ev:${id}:0`].filter((e) => e.type === 'start'), proofId);
+  if (starts.some((e) => e.url) || starts[0].host !== 'localhost') fail('a full address was recorded: ' + JSON.stringify(starts));
+  report.on('dialog', (d) => d.accept());
+  await row.locator('button').click();
+  await report.waitForTimeout(500);
+  if (await stored('communities replacing') || await stored('host community reporters who')) fail('a removed chat is still stored');
+  if ((await report.locator('#ledger tbody tr').count()) !== 1) fail('the removed chat is still listed');
+  if (!(await report.locator('#checks').innerText()).includes('1 AI chat removed')) fail('the report does not say a chat was removed');
+  if ((await report.locator('#doc').innerText()) !== live) fail('removing a chat changed the text');
 
-  // Tampered proof must fail.
-  proof.proof.summary.shares.h += 5;
-  fs.writeFileSync(file, JSON.stringify(proof.proof));
-  await verify.setInputFiles('#file', file);
-  await verify.click('#go');
-  await verify.waitForTimeout(300);
-  if (!(await verify.locator('.verdict').innerText()).includes('does not')) fail('tampered proof passed');
-
-  // Share a summary card: signed, carried in the link.
-  await report.bringToFront();
-  await report.click('#share');
-  await report.waitForSelector('#sharebox:not([hidden])');
-  const link = await report.inputValue('#link');
-  console.log('card link:', link.length, 'characters');
-  if (!/^https:\/\/bradnemer\.github\.io\/proof-of-thought\/card\/#p=[A-Za-z0-9_-]+$/.test(link)) fail('bad card link ' + link.slice(0, 80));
-  // Open the card the way a reader would: the repository's static page, no extension code involved.
-  const reader = await ctx.newPage();
-  await reader.goto(base + '/card/' + link.slice(link.indexOf('#')));
-  await reader.waitForSelector('.card');
-  const cardText = await reader.locator('.card').innerText();
-  if (!cardText.includes('Test essay')) fail('card has no title');
-  if (!/Human written\s+\d+%/.test(cardText)) fail('card has no breakdown');
-  const cardChecks = await reader.locator('.checks li b').allInnerTexts();
-  console.log('card:', (await reader.locator('.verdict').innerText()), '|', cardChecks.join(' | '));
-  if (!cardChecks.includes('Signature valid')) fail('card signature not valid');
-  if (!cardChecks.includes('Date not independently confirmed')) fail('card does not say its date is unconfirmed');
-  const width = await reader.locator('.bar span').first().evaluate((n) => n.getBoundingClientRect().width);
-  if (!(width > 0)) fail('the card page policy blocked the bar styles');
-  await reader.fill('textarea', live);
-  await reader.waitForTimeout(200);
-  const match = await reader.locator('.match').innerText();
-  if (!match.includes('Exactly')) fail('pasted text did not match: ' + match);
-  await reader.screenshot({ path: path.join(shots, 'card.png'), fullPage: true });
-  await reader.goto(base + '/card/#p=broken');
-  await reader.waitForTimeout(300);
-  if (!(await reader.locator('main').innerText()).includes('damaged')) fail('broken link not reported');
-
-  // Replay video: draw key frames, scan the QR code, then record a short video.
+  // Time-lapse video: draw key frames, then record a short one.
   const video = await ctx.newPage();
   await video.goto(`chrome-extension://${extId}/src/pages/video.html?id=${proofId}&seconds=4`);
   await video.waitForFunction(() => window.__pot?.ready());
@@ -246,29 +265,7 @@ try {
   await video.evaluate((t) => window.__pot.frame(t), timing.intro + timing.body * 0.6);
   await video.locator('canvas').screenshot({ path: path.join(shots, 'video-replay.png') });
   await video.evaluate((t) => window.__pot.frame(t), timing.intro + timing.body + 2);
-  const shot = path.join(shots, 'video-outro.png');
-  await video.locator('canvas').screenshot({ path: shot });
-  // Read the QR code from the canvas pixels at full resolution.
-  const px = await video.evaluate(() => {
-    const c = document.getElementById('canvas');
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-    return { w: d.width, h: d.height, data: Array.from(d.data) };
-  });
-  const jsQR = require(path.join(ext, 'node_modules/jsqr'));
-  const qr = jsQR(Uint8ClampedArray.from(px.data), px.w, px.h);
-  if (!qr) fail('QR code in the video could not be read');
-  else {
-    console.log('video QR:', qr.data.length, 'characters; matches the page link:', qr.data === timing.link);
-    if (qr.data !== timing.link) fail('QR does not hold the card link');
-    // The QR's card opens and checks out on the static page.
-    const qrCard = await ctx.newPage();
-    await qrCard.goto(base + '/card/' + qr.data.slice(qr.data.indexOf('#')));
-    await qrCard.waitForSelector('.card');
-    const qrChecks = await qrCard.locator('.checks li b').allInnerTexts();
-    console.log('video card:', qrChecks.join(' | '));
-    if (!qrChecks.includes('Signature valid')) fail('video card signature invalid');
-    if (!(await qrCard.locator('.checks').innerText()).includes('replay video')) fail('video card should mention the video');
-  }
+  await video.locator('canvas').screenshot({ path: path.join(shots, 'video-outro.png') });
   await video.click('#make');
   await video.waitForSelector('#result:not([hidden])', { timeout: 60000 });
   const size = +(await video.locator('#download').getAttribute('data-size'));
@@ -276,7 +273,7 @@ try {
   console.log('video file:', name, size, 'bytes');
   if (!(size > 20000)) fail('video file too small');
   const desc = await video.inputValue('#ytDesc');
-  if (!/#q=[A-Z2-7]+/.test(desc)) fail('description lacks the card link');
+  if (!desc.includes('1 AI chat removed') || /https?:/.test(desc)) fail('unexpected description: ' + desc);
   if (desc.length > 5000) fail('description longer than YouTube allows: ' + desc.length);
 
   console.log('requests to outside sites:', outside.length);
@@ -284,6 +281,7 @@ try {
 
   await popup.reload();
   await popup.waitForTimeout(300);
+  await popup.setViewportSize({ width: 372, height: 560 });
   await popup.screenshot({ path: path.join(shots, 'popup.png') });
   console.log(process.exitCode ? 'E2E FAILED' : 'E2E PASSED');
 } finally {
