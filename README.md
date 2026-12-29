@@ -19,6 +19,8 @@ It does three things: records a writing session, analyzes it on your computer, a
 
 - `report/index.html` is a design mock-up of the summary report. It is one self-contained page that uses sample data. Open it in a browser to view it.
 
+- `support/index.html` is the Support page: how to install, update and uninstall.
+
 - `PLAN.md` is the product and technical plan.
 
 - `SERVER.md` is a shelved design for a server that hosted summary cards. The extension no longer has cards, so nothing here is planned.
@@ -37,33 +39,14 @@ It does three things: records a writing session, analyzes it on your computer, a
 6. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and how complete the record is.
 7. Click **Make time-lapse video** in the report, then download the video.
 
-## Coming from an earlier version
+## Install, update and uninstall
 
-Check your version at `chrome://extensions`. The current one is 0.4.0.
+The [Support page](https://bradnemer.github.io/proof-of-thought/support/) has the steps to install, update while keeping your records, uninstall completely, and start fresh from an earlier version.
 
-### Remove it completely and reinstall
+Two things to know:
 
-This permanently deletes every recording and report. They cannot be exported, so make any time-lapse video you want to keep first.
-
-1. Open `chrome://extensions`, find Proof of Thought, and click **Remove**, then **Remove** again. If more than one copy is listed, remove each. This deletes its recordings, settings, the signing key that versions 0.1 and 0.2 kept, and its access to websites.
-2. Delete the old `proof-of-thought-main` folder and the ZIP file. Chrome does not delete them for you.
-3. Delete any Proof of Thought proof files or videos you downloaded and no longer want.
-4. Quit Chrome completely and open it again, so no page still has the old recorder running in it.
-5. Download the [new ZIP](https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip) and unzip it somewhere it will stay.
-6. On `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder. Check that it says version 0.4.0 or later.
-7. Pin it, then follow [Try the prototype](#try-the-prototype) from step 3.
-
-If you load it in more than one Chrome profile, do this in each.
-
-Version 0.1 could send fingerprints (hashes) of a record to DigiCert and to OpenTimestamps, which writes them to Bitcoin. Those cannot be recalled. They do not contain your writing and cannot be turned back into it. Later versions send nothing.
-
-### Update and keep your records
-
-1. Download and unzip the new version.
-2. Replace the contents of the old `proof-of-thought-main` folder with the new ones, keeping the folder in the same place. Chrome treats a different folder as a different extension, with none of your records.
-3. On `chrome://extensions`, click the reload arrow on Proof of Thought, then reload any pages you were writing in.
-
-The first run deletes the old signing key, signatures and full page addresses, and hands back the access to every site that versions before 0.4 had. Your recordings stay, shown as paused until you press **Resume recording** and allow the site.
+- Uninstalling deletes every recording, and they cannot be exported.
+- Version 0.1 could send fingerprints (hashes) of a record to DigiCert and to OpenTimestamps, which writes them to Bitcoin. Those cannot be recalled, but they do not contain your writing. Later versions send nothing.
 
 ## How it works
 
