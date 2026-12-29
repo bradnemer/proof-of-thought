@@ -63,12 +63,17 @@ ol.how li>:first-child{align-self:start;padding-top:4px}
 figure{margin:0}
 .shot{max-width:100%;justify-self:start;border:1px solid light-dark(#cfd7ea,#2c3b69);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 14px 34px -22px #0b1f4b99}
 .shot img{display:block;max-width:100%;height:auto}
-@media(min-width:960px){ol.how li{grid-template-columns:40px minmax(0,1fr) minmax(0,480px);column-gap:24px;padding:26px 0}ol.how li>figure{grid-column:3;grid-row:1;justify-self:end}ol.how li>.pair{grid-column:2/-1}}
+@media(min-width:960px){ol.how li{grid-template-columns:40px minmax(0,1fr) minmax(0,480px);column-gap:24px;padding:26px 0}ol.how li>figure{grid-column:3;grid-row:1;justify-self:end}ol.how li>.pair{grid-column:2/-1}ol.how li.test{grid-template-rows:auto 1fr}ol.how li.test>figure{grid-row:1/3}}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 24px;margin-top:6px}
 .pair>div{display:grid;grid-template-rows:subgrid;grid-row:span 3;align-items:start}
 @media(max-width:700px){.pair>div+div{margin-top:24px}}
 .pair h3{font-size:17px;margin:0}
 ol.how .pair p{margin:2px 0 14px}
+.try label{display:block;font-weight:700;margin-bottom:6px}
+.try textarea{display:block;width:100%;min-height:170px;resize:vertical;padding:14px 16px;border:2px solid light-dark(#aab7da,#3d5090);border-radius:12px;background:light-dark(#fff,#0e1a3d);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif}
+.try textarea::placeholder{color:var(--soft);opacity:1}
+.try textarea:focus{outline:3px solid #7c9cf5;outline-offset:2px;border-color:var(--hu)}
+ol.how .try p{font-size:15px;color:var(--soft);margin-top:8px}
 /* drawings of Mac and Windows */
 .draw{width:100%;background:light-dark(#fff,#0e1a3d);border:1px solid light-dark(#cfd7ea,#2c3b69);border-radius:12px;overflow:hidden;font-size:15px;line-height:1.35;box-shadow:0 14px 34px -22px #0b1f4b99}
 .draw.pc{border-radius:6px}
@@ -133,8 +138,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
    <li><p><b>Choose the <code>extension</code> folder</b> inside <code>proof-of-thought-main</code>. If you see another <code>proof-of-thought-main</code> folder first, open that one.</p><figure class="draw any" role="img" aria-label="Drawing of a folder window open at proof-of-thought-main, with the folder called extension highlighted"><div class="bar"><b>Choose the extension folder</b></div><div class="in"><div class="path">proof-of-thought-main</div><div class="it hit"><svg class="ic" viewBox="0 0 48 38" aria-hidden="true"><path d="M3 6a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5b8def"/><path d="M3 13h42v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#86adf7"/></svg><span>extension</span></div><div class="it "><svg class="ic" viewBox="0 0 48 38" aria-hidden="true"><path d="M3 6a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5b8def"/><path d="M3 13h42v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#86adf7"/></svg><span>fonts</span></div><div class="it "><svg class="ic" viewBox="0 0 48 38" aria-hidden="true"><path d="M3 6a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5b8def"/><path d="M3 13h42v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#86adf7"/></svg><span>report</span></div><div class="it "><svg class="ic" viewBox="0 0 48 38" aria-hidden="true"><path d="M3 6a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5b8def"/><path d="M3 13h42v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#86adf7"/></svg><span>support</span></div></div></figure></li>
    <li><p><b>Pin it.</b> Click the puzzle-piece icon in Chrome's toolbar, then the pin next to Proof of Thought.</p><figure class="shot"><img src="img/pin.png" width="335" height="248" alt="Chrome’s Extensions menu, with the puzzle-piece icon and the pin beside Proof of Thought ringed" loading="lazy"></figure></li>
    <li><p><b>Turn on your AI sites.</b> Click the Proof of Thought button and tick the AI chat sites you use. Chrome asks you to allow each one.</p><figure class="shot"><img src="img/ai-sites.png" width="337" height="220" alt="The Proof of Thought menu listing ChatGPT, Claude, Gemini, Copilot, Perplexity and DeepSeek, each with a tick box" loading="lazy"></figure></li>
-   <li><p><b>Start writing.</b> Click into your text, then the Proof of Thought button, then <b>Start recording</b>.</p><figure class="shot"><img src="img/start.png" width="407" height="276" alt="The Proof of Thought button in the toolbar and Start recording in its menu, both ringed" loading="lazy"></figure></li>
-   <li><p><b>Allow the site.</b> Chrome asks the first time you use each new site.</p><figure class="shot"><img src="img/allow.png" width="448" height="216" alt="Chrome’s question about reading and changing data on one site, with Allow ringed" loading="lazy"></figure></li>
+   <li class="test" id="test"><p><b>Test it out.</b> Click into the box below, then the Proof of Thought button, then <b>Start recording</b>.</p><div class="try"><label for="try-box">Try it here</label><textarea id="try-box" rows="7" autocomplete="off" placeholder="Click here, start recording, then write a few sentences."></textarea><p>This page doesn't save or send what you type.</p></div><figure class="shot"><img src="img/start.png" width="407" height="276" alt="The Proof of Thought button in the toolbar and Start recording in its menu, both ringed" loading="lazy"></figure></li>
+   <li><p><b>Allow the site.</b> Chrome asks the first time you use each new site. Then write a few sentences in the box above, change some, and paste something in. To see the result, click the Proof of Thought button and choose <b>Open report</b>.</p><figure class="shot"><img src="img/allow.png" width="448" height="216" alt="Chrome’s question about reading and changing data on one site, with Allow ringed" loading="lazy"></figure></li>
   </ol>
  </div>
 </section>
