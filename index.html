@@ -110,6 +110,9 @@ a:focus-visible,button:focus-visible{outline:3px solid #7c9cf5;outline-offset:3p
 /* ---------- reading view ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 24px}
 .chips button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chips .auto{width:44px;padding:0;justify-content:center;border-color:transparent;color:var(--soft)}
+.chips .auto:hover{border-color:var(--line);color:var(--ink)}
+.chips .auto svg{width:14px;height:14px}
 .chips button i{width:12px;height:12px;border-radius:3px}
 .chips button[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
 .doc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,36px);display:grid;box-shadow:0 30px 60px -40px #0005}
@@ -119,7 +122,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #7c9cf5;outline-offset:3p
 .para aside{font-size:14px;color:var(--soft);line-height:1.45}
 .para aside b{color:var(--ink)}
 mark{background:color-mix(in srgb,var(--c) 20%,transparent);color:inherit;border-bottom:2.5px solid var(--c);padding:1px 0;transition:opacity .2s}
-.doc.filter mark:not(.on){background:none;border-bottom-color:transparent}
+.doc.filter mark:not(.on){background:none;border-bottom-color:transparent;opacity:.42}
 .doc.filter .hu:not(.on){opacity:.42}
 .doc.filter .hu.on{background:color-mix(in srgb,var(--hu) 14%,transparent)}
 
@@ -296,8 +299,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <section class="band dark" id="privacy">
  <div class="wrap">
-  <h2>Your writing stays on your computer</h2>
-  <p class="lead">No account, no upload. Everything happens in your own browser, and nothing is recorded until you say so.</p>
+  <h2>Private by design</h2>
+  <p class="lead">No account, no upload. Everything happens in your own browser, and nothing is recorded unless you want to.</p>
   <div class="leaves">
    <div style="--c:#4fc28a"><h3>Only the sites you choose</h3><p>It starts with access to no website at all. You allow each one, and can remove it whenever you like.</p></div>
    <div style="--c:var(--as)"><h3>Asks before recording AI chats</h3><p>Each AI chat tab needs its own yes. While it's recording, a small panel says so, with a Stop button. It pauses when you've stopped writing for a while.</p></div>
@@ -475,15 +478,47 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   doc.insertAdjacentHTML('beforeend', P.map((p) => `<div class="para"><p>${p.seg.map(([k, t]) => (k === 'h' ? `<span class="hu">${esc(t)}</span>` : `<mark data-g="${group[k]}" style="--c:var(--${group[k]})" title="${G[group[k]]}">${esc(t)}</mark>`)).join('')}</p><aside>${p.note}</aside></div>`).join(''));
   const chips = $('chips');
   chips.innerHTML = `<button type="button" data-g="" aria-pressed="true">All</button>` + GK.map((g) => `<button type="button" data-g="${g}" aria-pressed="false"><i style="background:var(--${g})"></i>${G[g]}</button>`).join('');
-  chips.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
+  const tabs = [...chips.querySelectorAll('button')];
+  const pick = (b) => {
     const sel = b.dataset.g || null;
-    chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    tabs.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     doc.classList.toggle('filter', !!sel);
     doc.querySelectorAll('mark').forEach((m) => m.classList.toggle('on', m.dataset.g === sel));
     doc.querySelectorAll('.hu').forEach((m) => m.classList.toggle('on', sel === 'hu'));
+  };
+
+  // Moves to the next tab every 3 seconds while the tabs are on screen. It waits while the
+  // pointer or keyboard is on a tab, and stops once the reader picks one or presses Pause.
+  let auto = !reduce, seen = false, over = false, timer;
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'auto';
+  chips.append(play);
+  const arm = () => {
+    clearTimeout(timer);
+    play.setAttribute('aria-label', auto ? 'Pause' : 'Play');
+    play.title = auto ? 'Pause' : 'Play';
+    play.innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="${auto ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M3 1l9.5 6L3 13z'}"/></svg>`;
+    if (auto && seen && !over) timer = setTimeout(next, 3000);
+  };
+  const next = () => {
+    if (!document.hidden && !document.querySelector('dialog[open]')) pick(tabs[(tabs.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % tabs.length]);
+    arm();
+  };
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b === play) auto = !auto; else { auto = false; pick(b); }
+    arm();
   });
+  const hold = (on) => { if (over !== on) { over = on; arm(); } };
+  const onTab = (el) => tabs.some((t) => t.contains(el));
+  chips.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') hold(onTab(e.target)); });
+  chips.addEventListener('pointerleave', () => hold(false));
+  chips.addEventListener('focusin', (e) => hold(onTab(e.target) && e.target.matches(':focus-visible')));
+  chips.addEventListener('focusout', () => hold(false));
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; arm(); }).observe(chips);
+  arm();
 
   // ---------- timeline ----------
   const S = [{ n: 'Day 1', a: 0, b: 41 }, { n: 'Day 2', a: 41, b: 135 }, { n: 'Day 4', a: 135, b: 184 }];
