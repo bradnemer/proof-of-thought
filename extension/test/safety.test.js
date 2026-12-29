@@ -61,3 +61,13 @@ test('the homepage and sample report load nothing from other sites', () => {
     assert.doesNotMatch(src, /<(link|script|img|iframe)[^>]*(href|src)="(https?:)?\/\/|url\(["']?(https?:)?\/\/|@import/);
   }
 });
+
+test('the Support page shares the homepage menu, and all its pictures exist', () => {
+  const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+  const menu = (html) => [...html.match(/<nav [^]*?<\/nav>/)[0].matchAll(/<a[^>]*>([^<]+)</g)].map((m) => m[1]);
+  const support = read('support/index.html');
+  assert.deepEqual(menu(support), menu(read('index.html')));
+  const pics = [...support.matchAll(/<img src="(img\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(pics.length);
+  for (const p of pics) assert.ok(fs.existsSync(new URL('../../support/' + p, import.meta.url)), p);
+});
