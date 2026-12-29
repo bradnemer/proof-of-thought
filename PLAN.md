@@ -110,7 +110,7 @@ Other products working on the same question, to watch and compare against:
 
 ## Next steps
 
-Steps 1, 2, 3, 5, 6 and 7 are built in the `extension/` prototype. EmbeddingGemma (step 4) is still to do. The README lists the prototype's limits.
+Steps 1, 2, 3, 5, 6 and 7 are built in the `extension/` prototype. EmbeddingGemma (step 4) is still to do. [DEVELOPMENT.md](DEVELOPMENT.md) lists the prototype's limits.
 
 1. Extension skeleton: capture in plain text areas and content-editable editors, local event log.
 2. AI tool detection and paste matching.
