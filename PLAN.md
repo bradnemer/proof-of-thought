@@ -1,6 +1,6 @@
 # Proof of Thought: product and technical plan
 
-Proof of Thought is a browser extension that records how a piece of writing was made and produces a summary of how much of it is human-written and how AI helped. This plan records the decisions made so far.
+Proof of Thought is a browser extension that records how a piece of writing was made and produces a summary of how much of it is human-written and how AI helped. This plan records the decisions made so far. The guiding choice is privacy: everything happens on the writer's computer, and nothing is recorded without a yes.
 
 ## Decisions for the first release
 
@@ -30,10 +30,11 @@ Alongside these, the report shows process signals (revision ratio, thinking paus
 ## Principles
 
 1. **Evidence, not proof.** The report never claims certainty. It shows what was observed and what was not.
-2. **The writing never leaves the device.** Only what the writer chooses to share goes out.
-3. **The writer sees everything first.** Nothing is shared until the writer has reviewed it.
-4. **Fixed rules, with one judgement.** The percentages come from fixed rules. The on-device model only decides what each AI chat was for, and the writer can change its answer.
-5. **One install, no setup.** No accounts, API keys or model configuration are needed to get a report.
+2. **The writing never leaves the device.** The extension makes no outside connections. A video goes out only if the writer shares it.
+3. **Off until allowed.** No site is read and no AI chat is recorded until the writer says yes, and every yes can be taken back.
+4. **The writer has the last word on the record.** They can review it, change what a chat was for, and remove chats. Removals are shown, not hidden.
+5. **Fixed rules, with one judgement.** The percentages come from fixed rules. The on-device model only decides what each AI chat was for, and the writer can change its answer.
+6. **One install, no accounts.** No API keys or model configuration are needed. The only setup is allowing the sites the writer uses.
 
 ## Architecture
 
@@ -63,14 +64,14 @@ Gemini Nano is the model for one job: **working out the purpose of each AI chat*
 - **Optional fallback.** On browsers without Gemini Nano, the writer can opt in to Qwen3 1.7B (Apache 2.0) through WebLLM, an approximately 1 GB download.
 - **Setting.** A "Work out what each AI chat was for" switch, on by default.
 - **Limits.** Gemini Nano does not judge the text itself. It has a small context window, its version changes when Chrome updates, and it cannot judge the hard cases (whether an idea was borrowed or common).
-- **Privacy wording.** The product's promise is about its own code: "Your writing never leaves your device." It does not rely on Google's statements about Gemini Nano.
+- **Privacy wording.** The product's promise is about its own code: "Your writing never leaves your device." It does not rely on Google's statements about Gemini Nano. The extension never starts a download of the model.
 - **Acceptance test.** Collect about 200 real chat prompts, label them by hand, and run Gemini Nano on them. Keep it if it agrees on about 9 in 10 or better; otherwise drop it and ask the writer to pick. Run the same test on Qwen3 1.7B and a 4B model to check whether either is worth its download.
 
 ## User experience decisions
 
 From the [UX options canvas](https://claude.ai/artifact/KcTrd4dvTZwbWSG3HTCoY8):
 
-- **Setup:** recording starts per document for individuals; classrooms and publications (later) would use assignment links that state the AI rules.
+- **Setup:** recording starts per document, on sites the writer has allowed.
 - **While writing:** a quiet status badge in the toolbar; the extension icon always shows when recording is on.
 - **When AI text arrives:** the extension asks before recording an AI chat tab. The on-device model labels each chat's purpose, and pasted AI text is matched and tagged automatically.
 - **Before sharing:** the writer reviews the record, changes purposes and removes AI chats that do not belong. The report and video say when a chat was removed.
