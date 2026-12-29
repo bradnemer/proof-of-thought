@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proof of Thought report</title>
-<meta name="claude:search" content="A sample Proof of Thought report for one essay, showing how much of the text was written by the author and how much was AI-generated, AI-inspired, AI-reviewed, AI fact-checked or AI spell-checked. It has a colour-coded authorship fingerprint of the document, the text with provenance highlights, a timeline of the writing sessions, a ledger of every AI interaction, keystroke process signals and an integrity panel. Also called a writing provenance report, authorship certificate or AI disclosure summary.">
+<meta name="claude:search" content="A sample Proof of Thought report for one essay, showing how much of the text was written by the author and how much was AI-generated, AI-inspired, AI-reviewed, AI fact-checked or AI spell-checked. It has a colour-coded authorship fingerprint of the document, the text with provenance highlights, a timeline of the writing sessions, a ledger of every AI interaction, keystroke process signals and a section on what was and was not recorded. Also called a writing process report or AI disclosure summary.">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;
@@ -31,7 +31,7 @@ p{margin:0 0 12px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
 .meta{color:#b9c5ea;font-size:15px;margin:14px 0 22px}
 .seal{display:inline-flex;gap:10px;align-items:center;font:500 15px "Red Hat Display",sans-serif;color:#dfe5fb;margin-bottom:18px}
-.seal svg{width:28px;height:28px}
+.seal img{width:28px;height:28px;border-radius:7px}
 .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0 18px;background:#1c2f66}
 .bar span{display:block;height:100%}
 .cats{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -139,7 +139,7 @@ footer{color:var(--soft);font-size:14px}
 <section class="band hero">
  <div class="wrap">
   <div>
-   <div class="seal"><svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2"><circle cx="14" cy="14" r="12"/><path d="M8.5 14.5l3.6 3.6 7.4-8"/></svg>Proof of Thought · writing record</div>
+   <div class="seal"><img src="../extension/icons/48.png" alt="">Proof of Thought · writing record</div>
    <h1 id="headline">Mostly the author's own thinking</h1>
    <p class="meta" id="meta">“The quiet collapse of the local paper” · sample essay</p>
    <div class="bar" id="stack" role="img" aria-label="Share of final text by origin"></div>
