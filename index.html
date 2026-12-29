@@ -163,22 +163,14 @@ html:has(#sample-report[open]){overflow:hidden}
 .leaves h3{display:flex;gap:10px;align-items:center}
 .leaves p{color:#dfe5fb;margin:6px 0 0}
 
-/* ---------- install ---------- */
-.install{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
-.btn.line{border-color:var(--hu);color:light-dark(var(--hu),#c4cdef)}
-.install .sample{font-size:16px}
-.install .sample a{color:light-dark(var(--hu),#8fa8ff)}
-.aside{background:var(--zone);border-radius:16px;padding:24px}
-.aside h3{margin-top:20px}
-.aside h3:first-child{margin-top:0}
-.aside p{font-size:16px;color:var(--soft)}
+/* ---------- good to know ---------- */
 .limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin-top:24px}
 .limits p{padding:14px 0;border-top:1px solid var(--line);margin:0;font-size:16px;color:var(--soft)}
 .limits b{display:block;color:var(--ink)}
 footer{font-size:15px;color:var(--soft)}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
-@media(max-width:900px){.hero .grid,.split,.install,.two{grid-template-columns:minmax(0,1fr)}.para{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.hero .grid,.split,.two{grid-template-columns:minmax(0,1fr)}.para{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){mark,.side .obar span{transition:none}}
 </style>
 </head>
@@ -187,7 +179,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <div class="topbar" id="topbar">
  <div class="nav">
   <a class="brand" href="./"><img src="extension/icons/48.png" alt="">Proof of Thought</a>
-  <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="#install">Try it</a><a href="support/">Support</a></nav>
+  <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="support/#install">Try it</a><a href="support/">Support</a></nav>
  </div>
 </div>
 <header class="band hero">
@@ -198,7 +190,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <h1>Credit for your creative process</h1>
     <p class="lead">AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.</p>
     <p class="lead">Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.</p>
-    <div class="ctas"><a class="btn primary" href="#install">Try it now</a></div>
+    <div class="ctas"><a class="btn primary" href="support/#install">Try it now</a></div>
    </div>
    <div>
     <div class="stage">
@@ -316,17 +308,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
    <div style="--c:#7c9cf5"><h3>Analyzed on your computer</h3><p>Your report is worked out by the extension itself, with help from the AI model built into Chrome. No online AI service is used.</p></div>
    <div style="--c:#2bb0c4"><h3>Nothing goes out</h3><p>The extension is blocked from connecting to anything outside your browser. Your text, typing and AI chats aren't sent to us or anyone else.</p></div>
    <div style="--c:#c4cdef"><h3>You choose what to share</h3><p>The time-lapse video is the only thing there is to share. It shows your whole text, so you'll see a warning before you make one.</p></div>
-  </div>
- </div>
-</section>
-
-<section class="band" id="install">
- <div class="wrap install">
-  <div>
-   <h2>Install in two minutes</h2>
-   <p class="lead">(It isn't in the Chrome Web Store yet, so you add it by hand. It's free.)</p>
-   <div class="ctas"><a class="btn blue" href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the Chrome extension (ZIP)</a><a class="btn line" href="support/#install">See the install steps</a></div>
-   <p class="sample">Had an earlier version? <a href="support/#update">Update it</a> or <a href="support/#reinstall">start fresh</a>.</p>
   </div>
  </div>
 </section>
