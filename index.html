@@ -16,7 +16,7 @@
 --band:#0b1f4b;--deep:#071537;
 --hu:#2f55d4;--as:#e9a92a;--ai:#e0115f}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:24px}
+html{scroll-padding-top:var(--tb,72px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(40px,6vw,68px);font-weight:900;max-width:13ch;letter-spacing:-.01em}
@@ -39,8 +39,10 @@ code{font:15px ui-monospace,Menlo,monospace;background:var(--zone);padding:2px 6
 a:focus-visible,button:focus-visible{outline:3px solid #7c9cf5;outline-offset:3px}
 
 /* ---------- hero ---------- */
-.hero{background:radial-gradient(120% 90% at 85% 10%,#1a3a8a 0%,var(--band) 55%,var(--deep) 100%);color:#fff;padding-bottom:clamp(56px,8vw,112px)}
-.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:clamp(36px,6vw,72px)}
+.hero{margin-top:calc(-1 * var(--tb,72px));padding-top:calc(var(--tb,72px) + clamp(36px,6vw,72px));background:radial-gradient(120% 90% at 85% 10%,#1a3a8a 0%,var(--band) 55%,var(--deep) 100%);color:#fff;padding-bottom:clamp(56px,8vw,112px)}
+.topbar{position:sticky;top:0;z-index:20;padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 14px max(5vw,16px,env(safe-area-inset-left,0px));transition:background-color .2s,box-shadow .2s}
+.topbar.stuck{background:#0b1f4bf0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 30px -18px #000c}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px "Red Hat Display",sans-serif;color:#fff;text-decoration:none}
 .brand img{width:32px;height:32px;border-radius:8px}
 .nav nav{display:flex;gap:2px;flex-wrap:wrap}
@@ -49,7 +51,6 @@ a:focus-visible,button:focus-visible{outline:3px solid #7c9cf5;outline-offset:3p
 .hero .grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,5vw,64px);align-items:center}
 .hero .lead{color:#c4cdef;margin-top:22px}
 .status{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:#dfe5fb;background:#ffffff14;border-radius:20px;padding:6px 14px;margin-bottom:24px}
-.status i{width:9px;height:9px;border-radius:50%;background:var(--as)}
 .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
 
 /* the time-lapse player */
@@ -147,7 +148,6 @@ ol.steps p{color:var(--soft);font-size:16px;margin:0}
 .leaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:30px}
 .leaves>div{background:#ffffff0d;border-radius:16px;padding:24px}
 .leaves h3{display:flex;gap:10px;align-items:center}
-.leaves h3 i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
 .leaves p{color:#dfe5fb;margin:6px 0 0}
 
 /* ---------- install ---------- */
@@ -172,15 +172,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </head>
 <body>
 
+<div class="topbar" id="topbar">
+ <div class="nav">
+  <a class="brand" href="./"><img src="extension/icons/48.png" alt="">Proof of Thought</a>
+  <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="#install">Try it</a></nav>
+ </div>
+</div>
 <header class="band hero">
  <div class="wrap">
-  <div class="nav">
-   <a class="brand" href="./"><img src="extension/icons/48.png" alt="">Proof of Thought</a>
-   <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="#install">Try it</a></nav>
-  </div>
   <div class="grid">
    <div>
-    <div class="status"><i></i>Free for Chrome · Early access</div>
+    <div class="status">Free for Chrome · Early access</div>
     <h1>Credit for your creative process</h1>
     <p class="lead">AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.</p>
     <p class="lead">Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.</p>
@@ -295,9 +297,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <h2>Your writing stays on your computer</h2>
   <p class="lead">No account, no upload. Everything happens in your own browser, and you decide what to share.</p>
   <div class="leaves">
-   <div style="--c:#4fc28a"><h3><i></i>Stays private</h3><p>Your text, your typing and your AI chats never leave your computer.</p></div>
-   <div style="--c:var(--as)"><h3><i></i>You choose what to share</h3><p>A summary link shows the breakdown, never your text. A time-lapse video shows your whole text, so you'll be asked first.</p></div>
-   <div style="--c:#7c9cf5"><h3><i></i>Nothing else goes out</h3><p>The only thing sent anywhere is an anonymous code used to date your work. It can't be turned back into your words, and you can switch it off.</p></div>
+   <div style="--c:#4fc28a"><h3>Stays private</h3><p>Your text, your typing and your AI chats never leave your computer.</p></div>
+   <div style="--c:var(--as)"><h3>You choose what to share</h3><p>A summary link shows the breakdown, never your text. A time-lapse video shows your whole text, so you'll be asked first.</p></div>
+   <div style="--c:#7c9cf5"><h3>Nothing else goes out</h3><p>The only thing sent anywhere is an anonymous code used to date your work. It can't be turned back into your words, and you can switch it off.</p></div>
   </div>
  </div>
 </section>
@@ -337,6 +339,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </footer>
 
 <script>
+{
+  const bar = document.getElementById('topbar');
+  const fit = () => document.documentElement.style.setProperty('--tb', bar.offsetHeight + 'px');
+  new ResizeObserver(fit).observe(bar);
+  fit();
+  const stick = () => bar.classList.toggle('stuck', scrollY > 4);
+  addEventListener('scroll', stick, { passive: true });
+  stick();
+}
 {
   // Three groups for the homepage; the report itself breaks AI help down further.
   const G = {
