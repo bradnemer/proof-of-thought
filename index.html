@@ -144,14 +144,17 @@ ol.steps li::before{content:counter(n);display:block;font:900 40px/1 "Red Hat Di
 ol.steps p{color:var(--soft);font-size:16px;margin:0}
 
 /* ---------- sample report popup ---------- */
-#sample-report{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--band);color:#fff}
-#sample-report[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
-#sample-report::backdrop{background:var(--deep)}
+#sample-report{--gap:clamp(12px,3.5vmin,40px);width:min(1320px,calc(100vw - 2*var(--gap)));height:calc(100vh - 2*var(--gap));height:calc(100dvh - 2*var(--gap));max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;border:1px solid light-dark(#ffffff,#5a6fb0);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 0 0 6px #ffffff2e,0 40px 100px -10px #000000d9}
+#sample-report[open]{display:grid;grid-template-rows:auto minmax(0,1fr);animation:pop .22s ease-out}
+#sample-report::backdrop{background:#050c2085;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){#sample-report[open]{animation:none}}
 html:has(#sample-report[open]){overflow:hidden}
-.rbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px max(5vw,16px,env(safe-area-inset-right,0px)) 10px max(5vw,16px,env(safe-area-inset-left,0px))}
+.rbar{background:light-dark(#fff,#1b2b60);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px 8px 22px;border-bottom:1px solid var(--line)}
 .rbar h2{font-size:20px;margin:0}
-.rbar button{font:700 16px "Red Hat Text",sans-serif;background:none;min-height:44px;cursor:pointer}
-.rbar button:hover{background:#ffffff1a}
+.rbar button{display:inline-flex;align-items:center;gap:8px;font:700 16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--zone);border:1.5px solid var(--line);border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
+.rbar button:hover{border-color:var(--ink)}
+.rbar svg{width:14px;height:14px}
 #sample-report iframe{width:100%;height:100%;border:0;background:var(--bg)}
 
 /* ---------- privacy ---------- */
@@ -160,22 +163,14 @@ html:has(#sample-report[open]){overflow:hidden}
 .leaves h3{display:flex;gap:10px;align-items:center}
 .leaves p{color:#dfe5fb;margin:6px 0 0}
 
-/* ---------- install ---------- */
-.install{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
-.btn.line{border-color:var(--hu);color:light-dark(var(--hu),#c4cdef)}
-.install .sample{font-size:16px}
-.install .sample a{color:light-dark(var(--hu),#8fa8ff)}
-.aside{background:var(--zone);border-radius:16px;padding:24px}
-.aside h3{margin-top:20px}
-.aside h3:first-child{margin-top:0}
-.aside p{font-size:16px;color:var(--soft)}
+/* ---------- good to know ---------- */
 .limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin-top:24px}
 .limits p{padding:14px 0;border-top:1px solid var(--line);margin:0;font-size:16px;color:var(--soft)}
 .limits b{display:block;color:var(--ink)}
 footer{font-size:15px;color:var(--soft)}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
-@media(max-width:900px){.hero .grid,.split,.install,.two{grid-template-columns:minmax(0,1fr)}.para{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.hero .grid,.split,.two{grid-template-columns:minmax(0,1fr)}.para{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){mark,.side .obar span{transition:none}}
 </style>
 </head>
@@ -184,7 +179,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <div class="topbar" id="topbar">
  <div class="nav">
   <a class="brand" href="./"><img src="extension/icons/48.png" alt="">Proof of Thought</a>
-  <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="#install">Try it</a><a href="support/">Support</a></nav>
+  <nav aria-label="Sections"><a href="#problem">Why</a><a href="#report">What</a><a href="#how">How</a><a href="#privacy">Privacy</a><a href="support/#install">Try it</a><a href="support/">Support</a></nav>
  </div>
 </div>
 <header class="band hero">
@@ -195,7 +190,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <h1>Credit for your creative process</h1>
     <p class="lead">AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.</p>
     <p class="lead">Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.</p>
-    <div class="ctas"><a class="btn primary" href="#install">Try it now</a></div>
+    <div class="ctas"><a class="btn primary" href="support/#install">Try it now</a></div>
    </div>
    <div>
     <div class="stage">
@@ -317,17 +312,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
  </div>
 </section>
 
-<section class="band" id="install">
- <div class="wrap install">
-  <div>
-   <h2>Install in two minutes</h2>
-   <p class="lead">(It isn't in the Chrome Web Store yet, so you add it by hand. It's free.)</p>
-   <div class="ctas"><a class="btn blue" href="https://github.com/bradnemer/proof-of-thought/archive/refs/heads/main.zip">Download the Chrome extension (ZIP)</a><a class="btn line" href="support/#install">See the install steps</a></div>
-   <p class="sample">Had an earlier version? <a href="support/#update">Update it</a> or <a href="support/#reinstall">start fresh</a>.</p>
-  </div>
- </div>
-</section>
-
 <section class="band zone">
  <div class="wrap">
   <h2>Good to know</h2>
@@ -342,7 +326,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </main>
 
 <dialog id="sample-report" aria-labelledby="rtitle">
- <div class="rbar"><h2 id="rtitle">Sample report</h2><button class="btn" type="button" id="closeReport">Close</button></div>
+ <div class="rbar"><h2 id="rtitle">Sample report</h2><button type="button" id="closeReport"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Close</button></div>
 </dialog>
 
 <footer class="band">
@@ -391,6 +375,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     show();
   });
   document.getElementById('closeReport').addEventListener('click', close);
+  // The bar and the report cover the whole popup, so a click on the dialog itself is outside it.
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
   box.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   addEventListener('popstate', () => {
     if (location.hash === HASH) { pushed = true; show(); } else { pushed = false; if (box.open) box.close(); }
