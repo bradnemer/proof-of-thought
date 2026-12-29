@@ -15,14 +15,14 @@ The first release needs no server (see "No server of our own" in [PLAN.md](PLAN.
 
 | Feature | Why a server is needed | When to build |
 |---|---|---|
-| **Short links** | Today a card link is several kilobytes, too long for some chat apps, social posts and print. The server stores the signed card and hands out a short address. | Phase 1, if writers find long links a problem |
+| **Short links** | Today a card link is about a kilobyte, too long for some chat apps, social posts and print. The server stores the signed card and hands out a short address. | Phase 1, if writers find long links a problem |
 | **Withdrawing a card** | A long link cannot be taken back once shared. A stored card can be deleted, and the short link then says the writer withdrew it. | Phase 1, with short links |
 | **View counts** (off by default) | Counting needs somewhere to count. The writer turns it on per card. Counts only, with nothing about who viewed. | Phase 1, optional |
 | **Assignment links** | A teacher or editor publishes the AI rules for a piece of work and collects writers' signed cards in one place. | Phase 2, when classrooms or publications are in scope |
 
 ### What it would not do
 
-- **Timestamps.** These stay with public RFC 3161 services, which are independent of us. That independence is the point of a timestamp.
+- **Timestamps.** A date is worth more from a service independent of us. The extension uses none at present (see PLAN.md).
 - **Checking proofs.** This stays in the reader's browser, so readers need not trust the server.
 - **Storing writing, keystroke records or AI chats.** No feature needs them, so the server has no place to put them.
 - **The optional AI review for teachers and editors** (Claude Opus 5.5 in the plan). If built, it runs on the reader's side with the full proof file the writer gave them. It is a separate service, not part of this one.
@@ -136,14 +136,14 @@ A public blockchain can act as a timestamp that no company controls. Only a hash
 
 | Option | How it would work | Cost | Needs a server or wallet? | Verdict |
 |---|---|---|---|---|
-| **Bitcoin, through OpenTimestamps** | The extension sends the record's hash to free public "calendar" servers. They combine many hashes into one Bitcoin transaction. After a few hours the extension fetches the path from its hash to that transaction and adds it to the proof. | Free | Neither. Calendars are run by volunteers, and any of several can be used. | **Built**, as a second timestamp next to RFC 3161. RFC 3161 gives a signed date at once; the Bitcoin anchor gives a slower one that does not depend on any company's certificates. |
+| **Bitcoin, through OpenTimestamps** | The extension sends the record's hash to free public "calendar" servers. They combine many hashes into one Bitcoin transaction. After a few hours the extension fetches the path from its hash to that transaction and adds it to the proof. | Free | Neither. Calendars are run by volunteers, and any of several can be used. | **Built in version 0.1, removed in 0.2.** It revealed the writer's internet address and writing times to the calendars, and readers' addresses to block explorers. |
 | A registry contract on an Ethereum layer 2 (for example Base or Arbitrum) | A transaction writes the hash, or a daily Merkle root of many hashes, to a contract. | Roughly $0.001 to $0.10 a transaction in 2026, depending on network and day | Yes: someone pays fees from a funded wallet. Either every writer has a wallet, or we run a server holding one. | Not worth it. It gives no more than OpenTimestamps, and brings back the server and a wallet to secure. |
 | Permanent storage (Arweave) or content-addressed storage (IPFS) | The signed card itself is stored on the network, and its address becomes the short link. | Arweave: a one-off fee per kilobyte, paid in its token. IPFS: free to publish, but a pinning service must keep it online. | Arweave: a wallet. IPFS: a pinning service, which is a server under another name. | Not by default. Stored cards can never be withdrawn, which conflicts with the withdraw feature and with privacy. Could be an opt-in "permanent card" later. |
 | Minting the proof as an NFT | A token points to the card. | Fees, plus a wallet | Wallet | No. It adds speculation and cost, and no extra assurance. |
 
 **Checking a Bitcoin anchor.** A fully independent check needs Bitcoin block headers (about 4 MB a year) or a Bitcoin node. The card page can instead ask a public block explorer for one block header. That is a convenient check, but it trusts the explorer. The card should say which kind of check it did.
 
-**Delay.** A Bitcoin anchor completes a few hours after the session ends. Until then the proof holds a "pending" attestation. The extension upgrades it the next time it runs, and any card shared before then carries only the RFC 3161 timestamp.
+**Delay.** A Bitcoin anchor completes a few hours after the session ends. Until then the proof holds a "pending" attestation. The extension would have to fetch the rest later, and a card shared before then would have no confirmed date.
 
 ## Ways to prove without any server
 
@@ -152,8 +152,6 @@ Built already:
 - **Card link.** The signed card travels in the link and is checked by a static page.
 - **Proof file.** The full record, which a reader replays and recomputes.
 - **Replay video.** A public video whose publish date the writer cannot change, ending in a QR code that opens the signed card.
-- **RFC 3161 timestamps.** A hash only, once per session.
-- **Bitcoin anchoring through OpenTimestamps.** See above. Free, and no server of ours.
 
 Possible next:
 
@@ -171,6 +169,6 @@ Weak, not recommended:
 
 | Phase | Server work | Trigger |
 |---|---|---|
-| 0 (now) | None. Long links, proof files, replay videos, RFC 3161 timestamps and Bitcoin anchors. Next without a server: image and PDF cards. | — |
+| 0 (now) | None. Long links, proof files and replay videos. Next without a server: image and PDF cards. | — |
 | 1 | Short links, withdrawing cards, optional view counts. | Writers report long links as a problem, or ask to withdraw cards |
 | 2 | Assignment links and submissions. Decide how owners sign in. | Classrooms or publications become a target audience |

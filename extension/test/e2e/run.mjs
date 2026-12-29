@@ -7,25 +7,71 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { serve, stamped, anchored } from './pages.js';
+import { serve, chat as chatPage } from './pages.js';
 
 const ext = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const shots = process.argv[2] || os.tmpdir();
 const server = await serve();
 const base = `http://localhost:${server.address().port}`;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pot-'));
-const ctx = await chromium.launchPersistentContext(profile, {
+const launch = () => chromium.launchPersistentContext(profile, {
   headless: true,
   channel: 'chromium',
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   viewport: { width: 1280, height: 900 },
   permissions: ['clipboard-read', 'clipboard-write'],
 });
+let ctx = await launch();
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 try {
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker');
   const extId = sw.url().split('/')[2];
+
+  // Upgrade from version 0.1: its readable key must be moved, kept, and deleted.
+  const popupUrl = `chrome-extension://${extId}/src/pages/popup.html`;
+  const setup = await ctx.newPage();
+  await setup.goto(popupUrl);
+  await setup.waitForTimeout(300);
+  // The browser itself must stop the extension from connecting anywhere.
+  for (const [who, w] of [['worker', sw], ['page', setup]]) {
+    if (await w.evaluate((u) => fetch(u, { mode: 'no-cors' }).then(() => true, () => false), base + '/leak')) fail(`the extension's ${who} can connect out`);
+  }
+  const oldX = await setup.evaluate(async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const jwk = { publicJwk: await crypto.subtle.exportKey('jwk', pair.publicKey), privateJwk: await crypto.subtle.exportKey('jwk', pair.privateKey) };
+    await new Promise((ok) => {
+      const o = indexedDB.open('proof-of-thought', 1);
+      o.onsuccess = () => {
+        const t = o.result.transaction('keys', 'readwrite');
+        t.objectStore('keys').clear();
+        t.oncomplete = () => { o.result.close(); ok(); };
+      };
+    });
+    await chrome.storage.local.set({ deviceKey: jwk });
+    return jwk.publicJwk.x;
+  });
+  await ctx.close();
+  ctx = await launch();
+  // The recorder only listens on real AI chat sites, so show the fake chat there.
+  await ctx.route('https://chatgpt.com/**', (route) => route.fulfill({ contentType: 'text/html', body: chatPage }));
+  // Every request that is not a page this test opened itself.
+  const outside = [];
+  ctx.on('request', (r) => {
+    if (!/^(http:\/\/(localhost|127\.0\.0\.1):|https:\/\/chatgpt\.com\/|chrome-extension:|blob:|data:)/.test(r.url())) outside.push(r.url());
+  });
+  const after = await ctx.newPage();
+  await after.goto(popupUrl);
+  await after.waitForTimeout(500);
+  const moved = await after.evaluate(async () => {
+    const { deviceKey } = await import('../keys.js');
+    const left = Object.keys(await chrome.storage.local.get('deviceKey')).length;
+    const k = await deviceKey();
+    return { x: k.publicJwk.x, extractable: k.privateKey.extractable, left };
+  });
+  if (moved.x !== oldX || moved.extractable || moved.left) fail('old key was not moved safely: ' + JSON.stringify(moved));
+  await after.close();
+  console.log('old key moved; outside connections blocked');
 
   const page = await ctx.newPage();
   await page.goto(base + '/essay');
@@ -33,9 +79,6 @@ try {
   // Start recording the way the popup does.
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${extId}/src/pages/popup.html`);
-  // Send timestamps to the local test service instead of DigiCert.
-  // And Bitcoin anchors to a local calendar and block explorer.
-  await popup.evaluate((base) => chrome.storage.local.set({ settings: { nano: true, timestamps: true, bitcoin: true, tsaUrl: base + '/tsa', otsCalendars: [base + '/ots'], explorers: [base + '/btc'] } }), base);
   const tabId = await popup.evaluate(async (u) => (await chrome.tabs.query({ url: u + '/*' }))[0].id, base);
   const started = await popup.evaluate((tabId) => chrome.runtime.sendMessage({ type: 'start', tabId }), tabId);
   if (!started.ok) throw new Error('start failed: ' + started.reason);
@@ -50,13 +93,13 @@ try {
 
   // Fake AI chat: an ideas prompt, then a drafting prompt whose reply is copied.
   const chat = await ctx.newPage();
-  await chat.goto(base + '/__pot_ai/chat');
+  await chat.goto('https://chatgpt.com/');
   await chat.fill('#box', 'What are some examples of communities replacing papers?');
   await chat.click('#send');
-  await chat.waitForTimeout(1500);
+  await chat.waitForTimeout(5200);
   await chat.fill('#box', 'Write a summary of research on news deserts');
   await chat.click('#send');
-  await chat.waitForTimeout(1500);
+  await chat.waitForTimeout(5200);
 
   // Paste the AI reply's second sentence into the essay.
   await page.bringToFront();
@@ -68,6 +111,44 @@ try {
   // Text changed by a script, with no input event: should count as unobserved.
   await page.evaluate(() => { document.getElementById('essay').value += ' [added by script]'; });
   await page.waitForTimeout(3500);
+
+  // What a hijacked web page could try, from inside the content script's world.
+  const inPage = async (target, code) => {
+    const cdp = await ctx.newCDPSession(target);
+    const worlds = [];
+    cdp.on('Runtime.executionContextCreated', (e) => worlds.push(e.context));
+    await cdp.send('Runtime.enable');
+    const w = worlds.find((c) => c.origin === `chrome-extension://${extId}`);
+    if (!w) throw new Error('no content script on ' + target.url());
+    const r = await cdp.send('Runtime.evaluate', { contextId: w.id, awaitPromise: true, returnByValue: true, expression: code });
+    await cdp.detach();
+    return r.result.value;
+  };
+  const ask = (msg) => `Promise.race([chrome.runtime.sendMessage(${JSON.stringify(msg)}).then((r) => JSON.stringify(r ?? 'refused'), () => '"refused"'), new Promise((r) => setTimeout(r, 1500, '"refused"'))])`;
+  const countNow = () => popup.evaluate(async (id) => (await chrome.storage.local.get('proofs')).proofs[id].count, proofId);
+  const store = await inPage(page, `chrome.storage.local.get(null).then(() => 'readable', () => 'blocked')`);
+  if (store !== 'blocked') fail('a page can read extension storage');
+  for (const type of ['status', 'sign', 'start', 'stop', 'remove', 'label']) {
+    const got = await inPage(page, ask({ type, tabId, proofId, level: 'full', chatId: 'x', label: 'review' }));
+    if (got !== '"refused"') fail(`a page can send ${type}: ${String(got).slice(0, 80)}`);
+  }
+  const elsewhere = await ctx.newPage();
+  await elsewhere.goto(base.replace('localhost', '127.0.0.1') + '/other');
+  await elsewhere.waitForTimeout(500);
+  const before = await countNow();
+  const forged = { type: 'edit', t: 1, pos: 0, del: 0, ins: 'forged', kind: 'typed' };
+  await inPage(elsewhere, ask({ type: 'events', proofId, events: [forged] }));
+  await inPage(elsewhere, ask({ type: 'attach', proofId }));
+  await inPage(elsewhere, ask({ type: 'ai', event: { type: 'ai_prompt', t: 1, id: 'c', text: 'forged' } }));
+  await inPage(page, ask({ type: 'events', proofId, events: [{ type: 'label', t: 1, id: 'c', label: 'review' }] }));
+  await page.waitForTimeout(300);
+  const extra = await popup.evaluate(async ([id, n]) => {
+    const all = Object.entries(await chrome.storage.local.get(null)).filter(([k]) => k.startsWith('ev:' + id)).flatMap(([, v]) => v);
+    return all.filter((e) => e.i >= n && (e.t === 1 || !['edit', 'check'].includes(e.type)));
+  }, [proofId, before]);
+  if (extra.length) fail('forged events were recorded: ' + JSON.stringify(extra));
+  await elsewhere.close();
+  console.log('page attacks refused');
 
   const report = await ctx.newPage();
   await report.goto(`chrome-extension://${extId}/src/pages/report.html?id=${proofId}`);
@@ -102,6 +183,10 @@ try {
   const src = await report.locator('#ledger tbody tr').first().locator('.src').last().innerText();
   if (!src.includes('Confirmed')) fail('label not confirmed: ' + src);
   const proof = await report.evaluate(() => chrome.runtime.sendMessage({ type: 'sign', proofId: new URLSearchParams(location.search).get('id'), level: 'full' }));
+  if (proof.proof.signature.publicKey.x !== oldX) fail('the proof was not signed with the kept key');
+  const startEvent = proof.proof.events.find((e) => e.type === 'start');
+  if (startEvent.url || startEvent.host !== 'localhost') fail('a full address was recorded: ' + JSON.stringify(startEvent));
+  if ('timestamps' in proof.proof || 'anchors' in proof.proof) fail('proof still has timestamps');
   const verify = await ctx.newPage();
   await verify.goto(`chrome-extension://${extId}/src/pages/verify.html`);
   const file = path.join(profile, 'proof.json');
@@ -123,19 +208,13 @@ try {
   await verify.waitForTimeout(300);
   if (!(await verify.locator('.verdict').innerText()).includes('does not')) fail('tampered proof passed');
 
-  // Share a summary card: signed, timestamped, carried in the link.
+  // Share a summary card: signed, carried in the link.
   await report.bringToFront();
   await report.click('#share');
   await report.waitForSelector('#sharebox:not([hidden])');
   const link = await report.inputValue('#link');
-  console.log('card link:', link.length, 'characters;', stamped.length, 'timestamp requests');
+  console.log('card link:', link.length, 'characters');
   if (!/^https:\/\/bradnemer\.github\.io\/proof-of-thought\/card\/#p=[A-Za-z0-9_-]+$/.test(link)) fail('bad card link ' + link.slice(0, 80));
-  if (!stamped.length) fail('no timestamp was requested');
-  const stampCheck = await report.locator('#checks li b').allInnerTexts();
-  if (!stampCheck.some((t) => /^Timestamped \d+ time/.test(t))) fail('report does not show the timestamp: ' + stampCheck.join(' | '));
-  console.log('anchor requests:', anchored.length);
-  if (!anchored.length) fail('no Bitcoin anchor was requested');
-  if (!stampCheck.some((t) => /^Anchored in Bitcoin block \d/.test(t))) fail('report does not show the Bitcoin anchor: ' + stampCheck.join(' | '));
   // Open the card the way a reader would: the repository's static page, no extension code involved.
   const reader = await ctx.newPage();
   await reader.goto(base + '/card/' + link.slice(link.indexOf('#')));
@@ -146,10 +225,9 @@ try {
   const cardChecks = await reader.locator('.checks li b').allInnerTexts();
   console.log('card:', (await reader.locator('.verdict').innerText()), '|', cardChecks.join(' | '));
   if (!cardChecks.includes('Signature valid')) fail('card signature not valid');
-  if (!cardChecks.some((t) => /unrecognised service: Test Timestamp Service/.test(t))) fail('test timestamp should be valid but unrecognised');
-  // The test block has almost no proof of work, so a reader must not accept it.
-  const anchorLine = await reader.locator('.checks li', { hasText: 'Bitcoin anchor' }).innerText().catch(() => '');
-  if (!/not confirmed[\s\S]*enough proof of work/.test(anchorLine)) fail('test anchor should be rejected for too little proof of work: ' + anchorLine);
+  if (!cardChecks.includes('Date not independently confirmed')) fail('card does not say its date is unconfirmed');
+  const width = await reader.locator('.bar span').first().evaluate((n) => n.getBoundingClientRect().width);
+  if (!(width > 0)) fail('the card page policy blocked the bar styles');
   await reader.fill('textarea', live);
   await reader.waitForTimeout(200);
   const match = await reader.locator('.match').innerText();
@@ -200,6 +278,9 @@ try {
   const desc = await video.inputValue('#ytDesc');
   if (!/#q=[A-Z2-7]+/.test(desc)) fail('description lacks the card link');
   if (desc.length > 5000) fail('description longer than YouTube allows: ' + desc.length);
+
+  console.log('requests to outside sites:', outside.length);
+  if (outside.length) fail('something contacted ' + outside.join(', '));
 
   await popup.reload();
   await popup.waitForTimeout(300);
