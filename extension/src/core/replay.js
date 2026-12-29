@@ -12,7 +12,7 @@ export function replay(events) {
   const errors = [];
   for (const ev of events) {
     if (ev.type === 'start') {
-      sessions.push({ index: sessions.length, t: ev.t, url: ev.url, title: ev.title });
+      sessions.push({ index: sessions.length, t: ev.t, title: ev.title });
       continue;
     }
     if (ev.type === 'check') {

@@ -5,7 +5,6 @@ import { decodeCard } from '../core/link.js';
 import { verifyProof } from '../core/proof.js';
 import { CATEGORIES } from '../core/classify.js';
 import { sha256Hex } from '../core/chain.js';
-import { TRUSTED_ROOTS } from '../core/roots.js';
 
 const NAMES = { h: 'Human written', s: 'AI spell-checked', f: 'AI fact-checked', r: 'AI reviewed', i: 'AI-inspired', g: 'AI-generated', p: 'Pasted from elsewhere', u: 'Unobserved' };
 const main = document.getElementById('main');
@@ -21,16 +20,15 @@ function make(tag, props = {}, ...kids) {
   return n;
 }
 
-const day = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-
 async function show(proof) {
-  const r = await verifyProof(proof, undefined, { roots: TRUSTED_ROOTS, online: true });
-  const s = proof.summary || {};
+  const r = await verifyProof(proof);
+  const s = r.summary; // figures already checked to be plain numbers
+  if (!s) throw new Error(r.checks.at(-1).detail);
   const warn = r.checks.some((c) => !c.ok);
   const verdict = !r.ok
     ? make('p', { className: 'verdict bad' }, make('i'), 'This proof does not check out')
-    : make('p', { className: 'verdict' + (warn ? ' warn' : '') }, make('i'), r.stamped ? `Signed and timestamped ${day(r.stamped)}` + (r.anchored ? ', anchored in Bitcoin' : '') : r.anchored ? `Signed and anchored in Bitcoin ${day(r.anchored)}` : 'Signed, not timestamped');
-  const shown = CATEGORIES.filter((c) => s.shares?.[c] > 0);
+    : make('p', { className: 'verdict' + (warn ? ' warn' : '') }, make('i'), 'Signed on the writer\u2019s device');
+  const shown = CATEGORIES.filter((c) => s.shares[c] > 0);
   const card = make('article', { className: 'card' },
     make('header', { className: 'top' },
       make('p', { className: 'kicker' }, 'Proof of Thought'),
@@ -44,10 +42,10 @@ async function show(proof) {
         ...[[s.words, 'words'], [s.sessions, s.sessions === 1 ? 'writing session' : 'writing sessions'], [s.activeMinutes, 'minutes writing'], [s.aiInteractions, s.aiInteractions === 1 ? 'AI chat' : 'AI chats'], [`${s.observed}%`, 'observed while written']]
           .map(([v, l]) => make('div', {}, make('b', {}, String(v ?? '?')), make('span', {}, l)))),
       make('h2', {}, 'Checks'),
-      make('ul', { className: 'checks' }, ...r.checks.map((c) => make('li', { className: c.ok ? 'ok' : 'no' }, make('b', {}, c.label), make('span', {}, c.detail)))),
+      make('ul', { className: 'checks' }, ...r.checks.map((c) => make('li', { className: c.info ? 'info' : c.ok ? 'ok' : 'no' }, make('b', {}, c.label), make('span', {}, c.detail)))),
       make('h2', {}, 'Is this the text you were given?'),
       textCheck(s.textHash),
-      make('p', { className: 'note' }, 'This card was checked in your browser. ' + (r.lookedUp ? `Only the Bitcoin block number was looked up, at ${r.lookedUp}. ` : 'Nothing about it was sent anywhere. ') + 'Percentages describe how the text was made, recorded on the writer\u2019s device; they are evidence, not a verdict.')));
+      make('p', { className: 'note' }, 'This card was checked in your browser. Nothing about it was sent anywhere. Percentages describe how the text was made, recorded on the writer\u2019s device; they are evidence, not a verdict.')));
   main.replaceChildren(card);
   document.title = `Proof of Thought: ${proof.doc?.title || 'Untitled'}`;
 }

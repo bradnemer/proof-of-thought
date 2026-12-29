@@ -58,14 +58,10 @@ $('toggle').addEventListener('click', async () => {
 });
 $('report').addEventListener('click', () => chrome.tabs.create({ url: reportUrl(here.id) }));
 $('nano').addEventListener('change', (e) => setSettings({ nano: e.target.checked }));
-$('stamps').addEventListener('change', (e) => setSettings({ timestamps: e.target.checked }));
-$('bitcoin').addEventListener('change', (e) => setSettings({ bitcoin: e.target.checked }));
 
 (async () => {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const settings = await getSettings();
   $('nano').checked = settings.nano;
-  $('stamps').checked = settings.timestamps;
-  $('bitcoin').checked = settings.bitcoin;
   render();
 })();

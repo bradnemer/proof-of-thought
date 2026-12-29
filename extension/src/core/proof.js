@@ -4,8 +4,6 @@ import { canonical, verifyChain, sha256Hex } from './chain.js';
 import { replay } from './replay.js';
 import { classify, CATEGORIES } from './classify.js';
 import { signals } from './signals.js';
-import { checkToken } from './tsa.js';
-import { checkAnchor, confirmOnline } from './ots.js';
 
 export const FORMAT = 'proof-of-thought/0.1';
 
@@ -63,6 +61,8 @@ function fromB64(s) {
   return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 }
 
+// `timestamps` stays in the signed part, empty in new proofs, so that proofs
+// signed by version 0.1 still check out.
 export function signedPart(proof) {
   return canonical({ format: proof.format, level: proof.level, doc: proof.doc, summary: proof.summary, chain: proof.chain, timestamps: proof.timestamps || [], createdAt: proof.createdAt });
 }
@@ -75,12 +75,11 @@ export async function signProof(proof, privateKey, publicKeyJwk) {
 }
 
 // Returns a list of checks, each { ok, label, detail }, plus an overall verdict.
-// roots: the pinned timestamp roots (see roots.js).
-// online: also ask a block explorer whether an anchor's block is in Bitcoin's
-// main chain. Without it, anchors are checked by proof of work alone.
-export async function verifyProof(proof, liveText, { roots = [], online = false, fetchFn, minDifficulty } = {}) {
+// Works entirely in this browser: nothing is looked up or sent.
+export async function verifyProof(proof, liveText) {
   const checks = [];
   const add = (ok, label, detail) => checks.push({ ok, label, detail });
+  if (!proof || typeof proof !== 'object') proof = {};
   if (proof.format !== FORMAT) add(false, 'Unknown format', String(proof.format));
   try {
     const key = await crypto.subtle.importKey('jwk', proof.signature.publicKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
@@ -88,6 +87,11 @@ export async function verifyProof(proof, liveText, { roots = [], online = false,
     add(ok, ok ? 'Signature valid' : 'Signature invalid', ok ? 'Signed by device key ' + keyId(proof.signature.publicKey) : 'The proof was changed after it was signed.');
   } catch (e) {
     add(false, 'Signature could not be checked', e.message);
+  }
+  const figures = cleanSummary(proof.summary);
+  if (!figures || typeof proof.chain?.head !== 'string') {
+    add(false, 'Figures could not be checked', 'The proof is damaged or was not made by Proof of Thought.');
+    return { ok: false, checks, summary: null };
   }
   if (proof.level === 'full') {
     const chain = await verifyChain(proof.events || []);
@@ -103,101 +107,40 @@ export async function verifyProof(proof, liveText, { roots = [], online = false,
   }
   if (typeof liveText === 'string' && liveText.length) {
     const h = await sha256Hex(liveText);
-    const same = h === proof.summary.textHash;
+    const same = h === figures.textHash;
     add(same, same ? 'Text matches the proof' : 'Text differs from the proof', same ? 'The text you pasted is exactly the signed version' : 'The pasted text is not the text this proof covers.');
   }
-  add(proof.summary.observed >= 95, `${proof.summary.observed}% observed while written`, proof.summary.observed >= 95 ? 'Nearly all text has a keystroke trail' : 'Some text appeared while nothing was recording.');
-  const stamped = await checkStamps(proof, roots, add);
-  const looked = {};
-  const anchored = await checkAnchors(proof, add, { online, fetchFn, looked, minDifficulty });
+  add(figures.observed >= 95, `${figures.observed}% observed while written`, figures.observed >= 95 ? 'Nearly all text has a keystroke trail' : 'Some text appeared while nothing was recording.');
+  checks.push({ ok: true, info: true, label: 'Date not independently confirmed', detail: dateNote(proof) });
   const fatal = checks.some((c) => !c.ok && /Signature invalid|Record broken|do not match|Unknown format|could not be checked/.test(c.label));
-  return { ok: !fatal, checks, stamped, anchored, lookedUp: looked.host || null };
+  return { ok: !fatal, checks, summary: figures };
 }
 
-// Bitcoin anchors are not signed: each proves itself, through the block
-// header's proof of work, and can only fail if changed.
-async function checkAnchors(proof, add, { online, fetchFn, looked = {}, minDifficulty }) {
-  const opts = minDifficulty === undefined ? {} : { minDifficulty };
-  const anchors = proof.anchors || [];
-  if (!anchors.length) return null;
-  const heads = proof.level === 'full' ? new Map((proof.events || []).map((e) => [e.h, e.i + 1])) : null;
-  const final = anchors.find((a) => a.head === proof.chain.head);
-  let anchored = null;
-  if (final) {
-    if (!final.block) {
-      add(false, 'Bitcoin anchor pending', 'It completes a few hours after writing. Export the proof again later to include it.');
-    } else {
-      const r = await checkAnchor(final, proof.chain.head, opts);
-      if (!r.ok) {
-        add(false, 'Bitcoin anchor not confirmed', r.reason);
-      } else {
-        const live = online ? await confirmOnline(r.height, r.blockHash, fetchFn ? { fetchFn } : {}) : { checked: false };
-        if (live.checked) looked.host = live.explorer;
-        const block = `block ${r.height.toLocaleString('en')}`;
-        if (live.checked && !live.inMainChain) {
-          add(false, 'Bitcoin anchor not in the main chain', `${live.explorer} reports a different ${block}.`);
-        } else {
-          anchored = r.time;
-          add(true, `Anchored in Bitcoin, ${day(r.time)}`,
-            `The record existed in this form before Bitcoin ${block} was mined (block times can be off by up to two hours). ` +
-            (live.checked ? `${live.explorer} confirms the block is in Bitcoin’s main chain.` : 'Checked by the block’s proof of work, which would cost a fortune to fake.'));
-        }
-      }
-    }
+// Figures from a proof file or link are someone else's data. Returns a copy
+// with every figure checked to be a plain number, or null if any is not.
+export function cleanSummary(s) {
+  const number = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  if (!s || typeof s !== 'object' || !s.shares || typeof s.shares !== 'object') return null;
+  const out = { textHash: String(s.textHash), shares: {} };
+  for (const k of ['words', 'sessions', 'activeMinutes', 'aiInteractions', 'observed']) {
+    if (!number(s[k])) return null;
+    out[k] = s[k];
   }
-  const earlier = anchors.filter((a) => a !== final && a.block);
-  if (earlier.length && heads) {
-    let good = 0;
-    for (const a of earlier) if (heads.get(a.head) === a.index && (await checkAnchor(a, a.head, opts)).ok) good++;
-    add(good === earlier.length, `${good} of ${earlier.length} earlier Bitcoin anchors confirmed`, 'Each anchors the record as it stood at the end of a session.');
+  for (const c of CATEGORIES) {
+    const v = s.shares[c] ?? 0;
+    if (!number(v) || v > 100) return null;
+    out.shares[c] = v;
   }
-  return anchored;
+  return out;
+}
+
+function dateNote(proof) {
+  if (proof.doc?.via === 'video') return 'This card came from a replay video. The video\u2019s publish date, where it was posted, shows when it was shared.';
+  const t = typeof proof.createdAt === 'string' ? Date.parse(proof.createdAt) : NaN;
+  const signed = Number.isNaN(t) ? '' : `Signed ${new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}, by the writer\u2019s own computer clock. `;
+  return signed + 'No outside service confirms when the text was written.';
 }
 
 export function keyId(jwk) {
   return (jwk.x || '').slice(0, 4) + '\u2026' + (jwk.y || '').slice(-4);
-}
-
-const day = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-// Each timestamp covers the chain head at one moment. The last one should
-// cover the head the proof states; earlier ones show the record grew over time.
-async function checkStamps(proof, roots, add) {
-  const stamps = proof.timestamps || [];
-  if (!stamps.length) {
-    if (proof.doc?.via === 'video') add(false, 'Not timestamped', 'This card came from a replay video. The video\u2019s publish date, where it was posted, shows when it was shared.');
-    else add(false, 'Not timestamped', 'Nothing shows when this was written. The writer may have turned timestamps off, or the service could not be reached.');
-    return null;
-  }
-  const heads = proof.level === 'full' ? new Map((proof.events || []).map((e) => [e.h, e.i + 1])) : null;
-  let final = null;
-  const earlier = [];
-  for (const st of stamps) {
-    const r = await checkToken(st.token, st.head, { roots, extra: st.certs || [] });
-    const linked = st.head === proof.chain.head || (heads && heads.get(st.head) === st.index);
-    if (st.head === proof.chain.head) final = r;
-    else earlier.push({ r, linked });
-  }
-  let stamped = null;
-  if (!final) {
-    add(false, 'Final record not timestamped', 'The latest timestamp covers an earlier state of the record.');
-  } else if (!final.ok) {
-    add(false, 'Timestamp invalid', final.reason);
-  } else if (!final.trusted) {
-    add(false, `Timestamp from an unrecognised service: ${final.service}`, `Says ${day(final.time)}. This checker does not recognise the service, so the date is not confirmed.`);
-  } else {
-    stamped = final.time;
-    add(true, `Timestamped ${day(final.time)}`, `By ${final.service}. The record existed in this form by then.`);
-  }
-  if (earlier.length) {
-    if (!heads) {
-      add(true, `${earlier.length} earlier session timestamp${earlier.length === 1 ? '' : 's'}`, 'They can be linked to this record only with the full proof file.');
-    } else {
-      const good = earlier.filter((e) => e.linked && e.r.ok && e.r.trusted);
-      const times = good.map((e) => e.r.time).sort((a, b) => a - b);
-      const ok = good.length === earlier.length;
-      add(ok, `${good.length} of ${earlier.length} session timestamps confirmed`, times.length ? `From ${day(times[0])} to ${day(times[times.length - 1])}: the record grew over time.` : 'None could be confirmed.');
-    }
-  }
-  return stamped;
 }

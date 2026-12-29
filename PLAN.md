@@ -7,7 +7,7 @@ Proof of Thought is a browser extension that records how a piece of writing was 
 - **Who it's for:** individual writers (bloggers, journalists, freelancers). Classrooms and publications come later.
 - **Editors:** plain text boxes and rich text editors. Google Docs is left out for now.
 - **What a reader sees:** a summary card, shared as a self-contained link or as a proof file. Writers can also post a replay video that ends with the card's QR code.
-- **Server:** none of our own. Summary cards travel inside the link and are checked on a static page. Timestamps send a hash only, once per writing session, to an RFC 3161 service and to OpenTimestamps for a Bitcoin anchor.
+- **Server:** none of our own. Summary cards travel inside the link and are checked on a static page. The extension makes no outside connections.
 
 ## What it measures
 
@@ -27,7 +27,7 @@ Alongside these, the report shows process signals (revision ratio, thinking paus
 ## Principles
 
 1. **Evidence, not proof.** The report never claims certainty. It shows what was observed and what was not.
-2. **The writing never leaves the device.** Only fingerprints (hashes) for timestamps and the summary the writer chooses to share go out.
+2. **The writing never leaves the device.** Only what the writer chooses to share goes out.
 3. **The writer sees everything first.** Nothing is shared until the writer has reviewed it.
 4. **Scores are reproducible.** The percentages come from fixed rules and one pinned embedding model, so every device and every checker gets the same numbers. No LLM output feeds the scores.
 5. **One install, no setup.** No accounts, API keys or model configuration are needed to get a report.
@@ -40,7 +40,7 @@ All of the following runs in the browser extension (Chrome, Manifest V3).
 2. **Watch AI tools.** The extension recognises AI chat sites, side panels and in-editor AI suggestions. It records the writer's prompts, and hashes each AI reply so a later paste can be matched to it.
 3. **Track origin per character.** Each inserted span carries an origin tag that survives later edits.
 4. **Classify.** Fixed rules turn the history into the six categories: an accepted correction is spell-checked; a "verify this" chat is fact-checked; a critique followed by the writer's own rewrite is reviewed; overlapping ideas with no copied text is inspired; inserted AI text is generated.
-5. **Seal.** Events are hash-chained and signed with a key created on the device. At the end of each writing session, and at export, the chain head (a hash only) is sent to a public timestamp service. This shows the record grew session by session and was not made up afterwards. Writers can turn timestamps off; proofs then say they are not timestamped.
+5. **Seal.** Events are hash-chained and signed with a key created on the device. Proofs carry the date of signing by the writer's own clock, and say that no outside service confirms it.
 6. **Report.** The summary, timeline and AI ledger are built locally. The writer shares a summary card link, or a full proof file that a reader can replay.
 
 ## Models
@@ -81,11 +81,10 @@ From the [UX options canvas](https://claude.ai/artifact/KcTrd4dvTZwbWSG3HTCoY8):
 
 The first release runs without a server we operate, so there is nothing of the writer's for us to store, secure or lose.
 
-- **Summary card links.** The extension signs the summary, compresses it and puts it after the `#` in a link to a static checking page. Browsers do not send that part of a link to the website, so the page's host sees only that someone opened it. The page checks the signature and timestamp in the reader's browser. Readers do not need the extension. The page can be hosted as plain files, for example on GitHub Pages from this repository.
-- **What this gives up.** Links are long (several kilobytes, mostly the timestamp's certificates). A card cannot be withdrawn once the link is shared. There are no view counts.
-- **Timestamps.** The extension sends only a SHA-256 hash of the record to a public RFC 3161 timestamp service (DigiCert's by default). The hash reveals nothing about the text. The service does see the writer's internet address and when they finished a session, which is why stamps are sent per session and not every few minutes. The service's certificate chain is checked against root certificates pinned in the extension and the checking page.
-- **Bitcoin anchors.** The same hash, combined with a random number so the calendars cannot recognise it, goes to free OpenTimestamps calendars. They put many hashes into one Bitcoin transaction. Hours later the extension upgrades the anchor with the path to the block, prunes it to that one path, and stores the block's header. Readers check the path and the header's proof of work with no network, and the card page also asks a block explorer whether the block is in the main chain. This gives a second date that depends on no company's certificates. Anchors are outside the signature because they prove themselves, so they can complete after signing.
-- **Replay video.** For writing that will be published anyway, the extension can make a sped-up replay video for YouTube or similar. It ends with the summary and a QR code holding a compact signed card. The platform's publish date is a public date the writer cannot change, which stands in for a timestamp. The video publishes the whole text and how it was written; AI prompts and replies are shown only as markers. A video is evidence for people to watch; only the signed card it links to can be checked.
+- **Summary card links.** The extension signs the summary, compresses it and puts it after the `#` in a link to a static checking page. Browsers do not send that part of a link to the website, so the page's host sees only that someone opened it. The page checks the signature in the reader's browser. Readers do not need the extension. The page can be hosted as plain files, for example on GitHub Pages from this repository.
+- **What this gives up.** A card cannot be withdrawn once the link is shared. There are no view counts.
+- **No timestamp service.** Version 0.1 sent a hash of the record to DigiCert, and to OpenTimestamps for a Bitcoin anchor. Both were removed in version 0.2: they revealed the writer's internet address and when they wrote, and needed code that reads untrusted data from outside. The cost is that dates rest on the writer's own clock. If confirmed dates matter later, add one service, used only when the writer asks for a date.
+- **Replay video.** For writing that will be published anyway, the extension can make a sped-up replay video for YouTube or similar. It ends with the summary and a QR code holding a compact signed card. The platform's publish date is a public date the writer cannot change. The video publishes the whole text and how it was written; AI prompts and replies are shown only as markers. A video is evidence for people to watch; only the signed card it links to can be checked.
 - **Proof files.** A writer can send the full proof file instead. A reader checks it with the extension's checking page, which replays every event.
 - **Later, if needed.** Assignment links for teachers and editors, and short links, would need a small server. Neither is needed for individual writers. [SERVER.md](SERVER.md) describes that server, public blockchain options and more ways to prove without a server.
 
@@ -99,7 +98,7 @@ Other products working on the same question, to watch and compare against:
 
 ## Known limits
 
-- Someone can retype an AI draft by hand from another screen, and keystroke timing can be faked. Typing signals and timestamps make this harder, not impossible.
+- Someone can retype an AI draft by hand from another screen, and keystroke timing can be faked. Typing signals make this harder, not impossible.
 - AI used on a phone or second computer is not seen.
 - "AI-inspired" is a judgement. The report shows the AI reply and the writer's text side by side so readers can judge.
 
@@ -119,4 +118,4 @@ Steps 1, 2, 3, 5 and 6 are built in the `extension/` prototype. EmbeddingGemma (
 3. Gemini Nano chat-purpose suggestion with the manual fallback.
 4. EmbeddingGemma for AI-inspired scoring.
 5. Report generation from the real log, using `report/index.html` as the template.
-6. Timestamping, summary card links and verification, with no server of our own.
+6. Summary card links and verification, with no server of our own.

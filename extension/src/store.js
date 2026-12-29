@@ -1,9 +1,10 @@
 // Storage layout in chrome.storage.local:
 //   proofs              { [id]: meta }   one entry per recorded document
 //   ev:<id>:<n>         events n*200 .. n*200+199 of a proof
-//   settings            { nano, timestamps, bitcoin, tsaUrl, otsCalendars, explorers (last three for tests) }
-//   deviceKey           { publicJwk, privateJwk }
-// Only the service worker writes events, so the hash chain has one writer.
+//   settings            { nano }
+// The signing key is not here: see keys.js. The service worker closes this
+// storage to content scripts. Only the service worker writes events, so the
+// hash chain has one writer.
 
 export const CHUNK = 200;
 
@@ -28,7 +29,8 @@ export async function getEvents(id) {
 }
 
 export async function getSettings() {
-  return { nano: true, timestamps: true, bitcoin: true, ...((await local().get('settings')).settings || {}) };
+  const { nano = true } = (await local().get('settings')).settings || {};
+  return { nano };
 }
 
 export async function setSettings(patch) {

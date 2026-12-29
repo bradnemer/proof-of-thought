@@ -213,7 +213,7 @@
   });
 
   // On load, carry on recording if this page is being recorded.
-  send({ type: 'hello', url: location.href }).then((r) => {
+  send({ type: 'hello' }).then((r) => {
     if (!r?.proofId) return;
     waiting = { proofId: r.proofId, editorKey: r.editorKey, lastText: r.lastText };
     resume();
@@ -226,12 +226,12 @@
 
   // ---------- AI chat capture ----------
 
+  // Same list as guard.js, which content scripts cannot import directly.
   const AI_SITES = ['chatgpt.com', 'chat.openai.com', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com', 'www.perplexity.ai', 'perplexity.ai', 'chat.deepseek.com'];
-  const testAI = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.pathname.startsWith('/__pot_ai');
-  if (!AI_SITES.includes(location.hostname) && !testAI) return;
+  if (location.protocol !== 'https:' || !AI_SITES.includes(location.hostname)) return;
 
   const site = location.hostname;
-  const quietMs = testAI && document.documentElement.dataset.potQuiet ? +document.documentElement.dataset.potQuiet : 4000;
+  const quietMs = 4000;
   let composer = null;
   let lastPrompt = { text: '', t: 0 };
   let watching = null;

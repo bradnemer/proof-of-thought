@@ -2,14 +2,44 @@
 // send to the website. The signed summary proof is compressed and base64url
 // encoded.
 
-import { b64, unb64 } from './asn1.js';
-
 export const CARD_PAGE = 'https://bradnemer.github.io/proof-of-thought/card/';
 
-async function pipe(bytes, stream) {
-  const out = new Response(new Blob([bytes]).stream().pipeThrough(stream));
-  return new Uint8Array(await out.arrayBuffer());
+// A card unpacks to a few kilobytes. Anything far larger is not a card, and a
+// small link can unpack to hundreds of megabytes, so stop early.
+export const MAX_CARD_BYTES = 256 * 1024;
+
+async function pipe(bytes, stream, max = Infinity) {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      throw new Error('it holds far more data than a card should');
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
 }
+
+const unpack = async (bytes) => JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw'), MAX_CARD_BYTES)));
+
+function b64(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 // Base32 (RFC 4648, upper case, no padding) fits a QR code's compact
 // alphanumeric mode, which stores it about 20% tighter than base64.
@@ -66,14 +96,10 @@ export async function encodeCard(proof, base = CARD_PAGE) {
 
 export async function decodeCard(hash) {
   const q = String(hash).match(/[#&]?q=([A-Za-z2-7]+)/);
-  if (q) {
-    const raw = await pipe(fromBase32(q[1]), new DecompressionStream('deflate-raw'));
-    return JSON.parse(new TextDecoder().decode(raw));
-  }
+  if (q) return unpack(fromBase32(q[1]));
   const m = String(hash).match(/[#&]?p=([A-Za-z0-9_-]+)/);
   if (!m) throw new Error('This link does not contain a proof.');
   let s = m[1].replace(/-/g, '+').replace(/_/g, '/');
   while (s.length % 4) s += '=';
-  const raw = await pipe(unb64(s), new DecompressionStream('deflate-raw'));
-  return JSON.parse(new TextDecoder().decode(raw));
+  return unpack(unb64(s));
 }
