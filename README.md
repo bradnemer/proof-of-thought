@@ -1,93 +1,95 @@
-# Proof of Thought
+<a href="https://bradnemer.github.io/proof-of-thought/"><img src="images/banner.png" alt="Proof of Thought: Credit for your creative process. Free for Chrome, early access." width="100%"></a>
 
-Homepage: https://bradnemer.github.io/proof-of-thought/
+AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.
 
-A browser extension that records how a piece of writing was made, including typing, deletions, pauses, rewrites and use of AI tools. It turns that record into a "Proof of Thought" summary of what share of the text is human-written and what share is AI-generated, AI-inspired, AI-reviewed, AI fact-checked or AI spell-checked.
+Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.
 
-It does three things: records a writing session, analyzes it on your computer, and makes a time-lapse video.
+<a href="https://bradnemer.github.io/proof-of-thought/support/#install"><img src="images/try-it-now.png" alt="Try it now" height="49"></a> &nbsp;<a href="https://bradnemer.github.io/proof-of-thought/#sample-report"><img src="images/view-sample-report.png" alt="View sample report" height="49"></a>
 
-## Privacy by design
+<img src="images/time-lapse.gif" alt="A time-lapse video of an essay being written, coloured by who wrote it, with the share of human, AI-assisted and AI-generated text and a list of AI chats beside it" width="100%">
 
-- **No outside connections.** There is no server and no account, and the extension's security policy blocks it from connecting to anything outside the browser.
-- **No access until you give it.** It starts with access to no website. You allow each writing site and AI chat site, and can remove any of them.
-- **It asks before recording AI chats.** Each AI chat tab needs its own yes. A panel shows while it records, with a **Stop** button. Recording pauses after 30 minutes without writing.
-- **You can change your mind.** Remove any AI chat and it is deleted for good. The report and video say that one was removed.
-- **Analysis stays on your computer.** Fixed rules work out the percentages. Chrome's built-in model, Gemini Nano, only works out what each chat was for.
-- **You choose what to share.** The time-lapse video is the only thing there is to share. It shows your whole text, and warns you first.
+<sub>Illustration with a made-up essay</sub>
 
-## Contents
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="images/quiet.svg" alt="" width="44" height="44"><br><b>Works quietly in the background</b><br>Press Start and write as usual, in any text box. It tracks your typing and also notices when you copy and paste (e.g., from AI chats in other tabs).</td>
+    <td width="33%" valign="top"><img src="images/sorted.svg" alt="" width="44" height="44"><br><b>Human, AI-assisted or AI-generated</b><br>Every part of your text is sorted: what you wrote yourself, what you wrote with AI's help, and what came straight from AI.</td>
+    <td width="33%" valign="top"><img src="images/video.svg" alt="" width="44" height="44"><br><b>A time-lapse of your process</b><br>Turn hours of writing into a short video that replays your piece taking shape, ready to post or send.</td>
+  </tr>
+</table>
 
-- `report/index.html` is a design mock-up of the summary report. It uses sample data. The homepage shows it in a full-screen popup.
+## Writers have no way to show their work
 
-- `support/index.html` is the Support page: how to install, update and uninstall.
+Teachers, editors and readers now ask whether a piece was written with AI. The tools they reach for guess from the finished text, and the writer has nothing to answer with.
 
-- `PLAN.md` is the product and technical plan.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/why-dark.png">
+  <img src="images/why-light.png" alt="A detector says 72%, likely AI. What actually happened: mostly the writer’s own words, some AI help, one AI paragraph." width="100%">
+</picture>
 
-- `SERVER.md` is a shelved design for a server that hosted summary cards. The extension no longer has cards, so nothing here is planned.
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>Detectors guess</b><br>AI detectors judge the finished text and can wrongly flag people's own writing, especially writers whose first language isn't English (<a href="https://arxiv.org/abs/2304.02819">Liang and others, 2023</a>).</td>
+    <td width="33%" valign="top"><b>Effort is invisible</b><br>Drafts, rewrites, and hours spent thinking leave no trace.</td>
+    <td width="33%" valign="top"><b>“Used AI” says too little</b><br>Using AI to fact-check a snippet is different than pasting in a full paragraph.</td>
+  </tr>
+</table>
 
-- `fonts/` holds the Red Hat fonts the website uses, so visitors' browsers do not contact Google.
+## See exactly where AI helped
 
-- `extension/` is a working prototype of the Chrome extension. See below.
+Your report shows your text coloured by who wrote it, with a short note on how each paragraph came together.
 
-## Try the prototype
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/report-dark.png">
+  <img src="images/report-light.png" alt="Part of a report: three paragraphs of an essay with the AI-assisted and AI-generated sentences highlighted, and a note beside each on how it was written" width="100%">
+</picture>
 
-1. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
-2. Click **Load unpacked** and choose the `extension` folder.
-3. Open a page with a text box, click into the text, then click the extension icon and press **Start recording**. The first time on each site, Chrome asks you to allow it; recording starts once you do.
-4. In the extension menu, turn on the AI chat sites you use. Chrome asks to allow each.
-5. Write. Use ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek in another tab as you normally would. A small panel asks whether to record the chats in that tab; choose **Record** or **Not now**.
-6. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and how complete the record is.
-7. Click **Make time-lapse video** in the report, then download the video.
+<sub>Made-up essay. <a href="https://bradnemer.github.io/proof-of-thought/#sample-report">View the full sample report</a>.</sub>
 
-## Install, update and uninstall
+## Your writing process, start to finish
 
-The [Support page](https://bradnemer.github.io/proof-of-thought/support/) has the steps to install, update while keeping your records, uninstall completely, and start fresh from an earlier version.
+See your piece grow over each writing session, and every time you turned to AI: what you asked, and what you did with the answer.
 
-Two things to know:
+<img src="images/process.png" alt="A chart of words over three writing sessions with AI chats marked on it, beside a list of what each AI chat was for and what came of it" width="100%">
 
-- Uninstalling deletes every recording, and they cannot be exported.
-- Version 0.1 could send fingerprints (hashes) of a record to DigiCert and to OpenTimestamps, which writes them to Bitcoin. Those cannot be recalled, but they do not contain your writing. Later versions send nothing.
+<sub>Made-up example</sub>
 
 ## How it works
 
-### What the prototype does
+Nothing to learn. Install it once, press Start, and write the way you always do.
 
-- Records every edit in plain text boxes and most rich text editors, with its kind: typed, deleted, pasted, dropped, spelling replacement, undo. Changes made by scripts, or made while nothing was recording, are marked as unobserved.
-- Records prompts, replies and copies on the AI chat sites above, only in tabs where you said yes, and only into the document you are writing. The extension menu can switch a tab to another document. Recording in the tab stops when you stop the document's recording, and pauses when you have not written for 30 minutes.
-- Lets you remove any AI chat from the record for good. The report and the video then say that a chat was removed.
-- Classifies every character with fixed rules: pasted AI text is AI-generated; the writer's own sentences that reuse an AI reply's ideas are AI-inspired; edits soon after a spelling, fact-check or review chat are counted as those.
-- Uses Chrome's built-in model, Gemini Nano, where available, to work out what each chat was for. It runs on your computer. Keywords are used where it is not available, and you can change any answer. The percentages come from the fixed rules above, using those purposes.
-- Fingerprints the live text every 30 seconds, and checks that replaying the edits gives the same text.
-- Makes a time-lapse video to post or send. It shows the text being written, coloured by origin, with markers where AI chats happened, and ends with the summary. It shows the whole text, so it is only for writing you are happy to share. AI prompts and replies are never shown.
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="images/step-1.svg" alt="" width="44" height="44"><br><b>Press Start</b><br>Click into the text you're writing, then the Proof of Thought button. It only runs on sites you allow.</td>
+    <td width="25%" valign="top"><img src="images/step-2.svg" alt="" width="44" height="44"><br><b>Write as usual</b><br>It works quietly in the background, across as many sessions as the piece takes. Turn on the AI sites you use, and it asks before recording a chat.</td>
+    <td width="25%" valign="top"><img src="images/step-3.svg" alt="" width="44" height="44"><br><b>See your report</b><br>Find out how much is yours, where AI helped, and what AI wrote.</td>
+    <td width="25%" valign="top"><img src="images/step-4.svg" alt="" width="44" height="44"><br><b>Share it</b><br>Make a time-lapse video of your process, ready to post or send.</td>
+  </tr>
+</table>
 
-### Prototype limits
+## Private by design
 
-- **A video cannot be checked.** It is something to watch, not a certificate: the record behind it stays with the writer, and a determined writer could fake one. Versions 0.1 and 0.2 had signed proof files and summary cards; version 0.3 removed them.
-- **AI chats you decline are not noted.** Text pasted from one shows as pasted from elsewhere, and text typed from one shows as human written.
-- **Word overlap stands in for EmbeddingGemma.** AI-inspired scoring uses shared content words, so it misses paraphrases with new vocabulary.
-- **Google Docs is not supported.** It draws text on a canvas.
-- **Reply capture is generic.** A reply is the text that appears on the chat page after a prompt. Site-specific adapters would be more precise. Copy buttons on chat sites are not seen, but pasting their text is still matched against the reply.
-- **Permission covers the whole tab.** Starting a new chat in a tab you said yes to records that chat too. The panel shows while it is recording; press **Stop** there first.
-- **One text box per page** is recorded.
-- **Local files are not supported.** Only `http` and `https` pages can be recorded.
-- **Videos are recorded in real time.** A video takes as long to make as it lasts: 30 seconds to under 2 minutes.
+No account, no upload. Everything happens in your own browser, and nothing is recorded unless you want to.
 
-### Security
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>Only the sites you choose</b><br>It starts with access to no website at all. You allow each one, and can remove it whenever you like.</td>
+    <td width="33%" valign="top"><b>Asks before recording AI chats</b><br>Each AI chat tab needs its own yes. While it's recording, a small panel says so, with a Stop button. It pauses when you've stopped writing for a while.</td>
+    <td width="33%" valign="top"><b>Change your mind</b><br>Remove any AI chat from your record, and it's deleted for good. Your report then says that one was removed.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><b>Analyzed on your computer</b><br>Your report is worked out by the extension itself, with help from the AI model built into Chrome. No online AI service is used.</td>
+    <td width="33%" valign="top"><b>Nothing goes out</b><br>The extension is blocked from connecting to anything outside your browser. Your text, typing and AI chats aren't sent to us or anyone else.</td>
+    <td width="33%" valign="top"><b>You choose what to share</b><br>The time-lapse video is the only thing there is to share. It shows your whole text, so you'll see a warning before you make one.</td>
+  </tr>
+</table>
 
-- The extension starts with access to no site. Chrome asks about each one, the recorder loads only on sites you allowed, and the menu lists them with a **Remove** button. Removing a site stops its recording. Updating from a version that ran on every site hands that access back.
-- No file of the extension can be loaded by web pages, so a site cannot detect the extension that way.
-- Web pages, and the recorder that runs inside them, cannot read the extension's storage. A page can add edits only to a record made on its own site, only an AI chat tab you said yes to can add chats, and no page can list, read or delete records.
-- Each session keeps the site's name, not the full address of the page. The document's own address is kept only to recognise the page when you come back.
-- The first run of version 0.3 or later deletes the signing key, signatures and full addresses that earlier versions stored.
+## Try it
 
-### Tests
+Proof of Thought is free and works in Chrome on a computer. The [Support page](https://bradnemer.github.io/proof-of-thought/support/) shows how to [install](https://bradnemer.github.io/proof-of-thought/support/#install), [update](https://bradnemer.github.io/proof-of-thought/support/#update) or [uninstall](https://bradnemer.github.io/proof-of-thought/support/#uninstall) it, step by step.
 
-```bash
-cd extension && npm test
-```
+---
 
-The end-to-end test loads the extension into Chromium with Playwright, records a session on a local test page with a fake AI chat, and checks permission, pausing, the report and the video:
+**For developers:** [how the prototype works, its limits, security and tests](DEVELOPMENT.md) · [product and technical plan](PLAN.md)
 
-```bash
-cd extension && node test/e2e/run.mjs
-```
+©2027 Proof of Thought, a social art project
