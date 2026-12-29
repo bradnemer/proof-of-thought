@@ -24,6 +24,12 @@ label{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:6px
 label input{margin-top:3px;flex:none;width:16px;height:16px}
 .pick{display:block;font-weight:700;margin:0 0 6px}
 select{width:100%;min-height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px;margin-bottom:8px}
+.small{font-size:14px;margin-bottom:4px}
+#aiSites{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+li label{margin:0;align-items:center;flex:1}
+li label input{margin:0}
+li button{all:unset;cursor:pointer;color:var(--h);text-decoration:underline}
+li button:focus-visible{outline:3px solid var(--h);outline-offset:2px}
 #aiNote{margin:0;font-size:14px}
 @media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
 </style>
@@ -44,8 +50,16 @@ select{width:100%;min-height:36px;border-radius:8px;border:1.5px solid var(--lin
   <select id="aiDoc"></select>
   <p class="muted" id="aiNote"></p>
 </section>
+
 <h2>Your documents</h2>
 <ul id="list"><li class="muted">None yet</li></ul>
+<h2>AI chat sites</h2>
+<p class="muted small">Turn on the ones you use, and Chrome will ask to allow each. Your chats are recorded only in tabs where you also say yes.</p>
+<ul id="aiSites"></ul>
+<section id="sitesBox" hidden>
+  <h2>Sites it can run on</h2>
+  <ul id="sites"></ul>
+</section>
 <h2>Settings</h2>
 <label><input type="checkbox" id="nano"> <span>Work out what each AI chat was for<br><span class="muted">Uses Chrome's built-in model, Gemini Nano, on this computer when available, and keywords when not. You can change any answer in the report.</span></span></label>
 <script type="module" src="popup.js"></script>

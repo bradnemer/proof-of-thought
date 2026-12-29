@@ -1,13 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Proof of Thought (prototype)",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Records how a piece of writing was made, on this computer, shows where AI helped, and makes a time-lapse video of it.",
   "minimum_chrome_version": "106",
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "tabs"
+    "scripting",
+    "activeTab"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -24,26 +29,5 @@
     "16": "icons/16.png",
     "48": "icons/48.png",
     "128": "icons/128.png"
-  },
-  "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "src/content/content.js"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "src/core/diff.js"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    }
-  ]
+  }
 }

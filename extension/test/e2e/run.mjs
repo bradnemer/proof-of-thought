@@ -9,11 +9,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { serve, chat as chatPage } from './pages.js';
 
-const ext = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const source = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const shots = process.argv[2] || os.tmpdir();
 const server = await serve();
 const base = `http://localhost:${server.address().port}`;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pot-'));
+// Work on a copy, to swap manifests between launches. The first is a build that
+// runs on every site, as version 0.3 did.
+const ext = path.join(profile, 'extension');
+for (const d of ['src', 'icons']) fs.cpSync(path.join(source, d), path.join(ext, d), { recursive: true });
+const manifest = JSON.parse(fs.readFileSync(path.join(source, 'manifest.json')));
+const granted = [`${base}/*`, `${base.replace('localhost', '127.0.0.1')}/*`, 'https://chatgpt.com/*', 'https://chat.openai.com/*'];
+const install = (m) => fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(m));
+install({ ...manifest, host_permissions: granted, content_scripts: [{ matches: ['<all_urls>'], js: ['src/content/diff.js', 'src/content/content.js'] }] });
 const launch = () => chromium.launchPersistentContext(profile, {
   headless: true,
   channel: 'chromium',
@@ -42,11 +50,69 @@ try {
     await chrome.storage.local.remove('layout');
     await chrome.storage.local.set({
       deviceKey: { privateJwk: { d: 'secret' } },
-      proofs: { old: { id: 'old', docKey: 'https://a.test/x', host: 'a.test', title: 'Old', updatedAt: 1, count: 2, head: 'ff', stamps: [1], anchors: [1] } },
+      proofs: { old: { id: 'old', docKey: 'https://a.test/x', host: 'a.test', title: 'Old', updatedAt: 1, recording: true, count: 2, head: 'ff', stamps: [1], anchors: [1] } },
       'ev:old:0': [{ type: 'start', t: 1, i: 0, h: 'aa', url: 'https://a.test/x?token=secret' }, { type: 'edit', t: 2, i: 1, h: 'bb', pos: 0, del: 0, ins: 'Hi', kind: 'typed' }],
     });
   });
   await ctx.close();
+  install(manifest);
+  ctx = await launch();
+  let after = await ctx.newPage();
+  await after.goto(popupUrl);
+  await after.waitForTimeout(500);
+  const all = await after.evaluate(() => chrome.storage.local.get(null));
+  if (/secret|deviceKey|stamps|anchors|"h"/.test(JSON.stringify(all))) fail('old signing data or addresses are still stored: ' + JSON.stringify(all));
+  if (all['ev:old:0']?.[1].ins !== 'Hi' || all['ev:old:0'][0].host !== 'a.test') fail('the old record was damaged: ' + JSON.stringify(all));
+  if ((await after.evaluate(() => indexedDB.databases())).length) fail('the old key database is still there');
+  if (all.proofs.old.recording) fail('a document on a site that is not allowed is still recording');
+  await after.evaluate(() => chrome.runtime.sendMessage({ type: 'remove', proofId: 'old' }));
+  const access = () => after.evaluate(async () => ({ origins: (await chrome.permissions.getAll()).origins, scripts: (await chrome.scripting.getRegisteredContentScripts()).flatMap((x) => x.matches) }));
+  const fresh = await access();
+  if (fresh.origins.length || fresh.scripts.length) fail('the extension starts with site access: ' + JSON.stringify(fresh));
+  console.log('old records upgraded; outside connections blocked');
+
+  let page = await ctx.newPage();
+  await page.goto(base + '/essay');
+  await page.click('#essay');
+  // Is the recorder in this page?
+  const recorderIn = async (target) => {
+    const cdp = await ctx.newCDPSession(target);
+    let found = false;
+    cdp.on('Runtime.executionContextCreated', (e) => (found ||= e.context.origin === `chrome-extension://${extId}`));
+    await cdp.send('Runtime.enable');
+    await cdp.detach();
+    return found;
+  };
+  if (await recorderIn(page)) fail('the recorder ran on a site that was not allowed');
+  // The menu, as opened over another tab.
+  const menuFor = async (target) => {
+    await target.bringToFront();
+    const id = await after.evaluate(async () => (await chrome.tabs.query({ active: true }))[0].id);
+    const menu = await ctx.newPage();
+    await menu.addInitScript((t) => {
+      const real = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = (q) => (q.active ? Promise.resolve([t]) : real(q));
+    }, { id, url: target.url() });
+    await menu.setViewportSize({ width: 372, height: 780 });
+    await menu.goto(popupUrl);
+    await menu.waitForTimeout(300);
+    return menu;
+  };
+  // Press Start in the menu: Chrome asks first, and nothing runs until it is answered.
+  let menu = await menuFor(page);
+  await menu.screenshot({ path: path.join(shots, 'menu-new.png') });
+  await menu.click('#toggle');
+  await menu.waitForTimeout(500);
+  const waiting = await after.evaluate(async () => ({ pending: (await chrome.storage.session.get('pending')).pending, proofs: (await chrome.storage.local.get('proofs')).proofs }));
+  if (waiting.pending?.site !== base) fail('the start is not waiting for permission: ' + JSON.stringify(waiting));
+  if (Object.keys(waiting.proofs).length || (await recorderIn(page))) fail('recording began without permission');
+
+  // A test cannot click Chrome's question. Give the access instead by needing
+  // it for one launch: Chrome keeps it when the real manifest comes back.
+  await ctx.close();
+  install({ ...manifest, version: '0.0.1', host_permissions: granted });
+  await (await launch()).close();
+  install(manifest);
   ctx = await launch();
   // The recorder only listens on real AI chat sites, so show the fake chat there.
   await ctx.route('https://chatgpt.com/**', (route) => route.fulfill({ contentType: 'text/html', body: chatPage }));
@@ -55,27 +121,27 @@ try {
   ctx.on('request', (r) => {
     if (!/^(http:\/\/(localhost|127\.0\.0\.1):|https:\/\/chatgpt\.com\/|chrome-extension:|blob:|data:)/.test(r.url())) outside.push(r.url());
   });
-  const after = await ctx.newPage();
+  after = await ctx.newPage();
   await after.goto(popupUrl);
   await after.waitForTimeout(500);
-  const all = await after.evaluate(() => chrome.storage.local.get(null));
-  if (/secret|deviceKey|stamps|anchors|"h"/.test(JSON.stringify(all))) fail('old signing data or addresses are still stored: ' + JSON.stringify(all));
-  if (all['ev:old:0']?.[1].ins !== 'Hi' || all['ev:old:0'][0].host !== 'a.test') fail('the old record was damaged: ' + JSON.stringify(all));
-  if ((await after.evaluate(() => indexedDB.databases())).length) fail('the old key database is still there');
-  await after.evaluate(() => chrome.runtime.sendMessage({ type: 'remove', proofId: 'old' }));
-  await after.close();
-  console.log('old records upgraded; outside connections blocked');
-
-  const page = await ctx.newPage();
+  page = await ctx.newPage();
   await page.goto(base + '/essay');
   await page.click('#essay');
-  // Start recording the way the popup does.
+  menu = await menuFor(page);
+  await menu.click('#toggle');
+  await menu.waitForTimeout(800);
+  if (!(await menu.locator('#state').innerText()).startsWith('Recording')) fail('the menu did not start recording: ' + (await menu.locator('#msg').innerText()));
+  if (!(await menu.locator('#aiSites li:has-text("ChatGPT") input').isChecked())) fail('ChatGPT should show as on');
+  await menu.screenshot({ path: path.join(shots, 'menu-on.png') });
+  const now = await access();
+  const want = [...granted].sort().join();
+  if (now.origins.sort().join() !== want || now.scripts.sort().join() !== want) fail('unexpected site access: ' + JSON.stringify(now));
+  await menu.close();
+  console.log('site access: none at first, then only the sites chosen');
   const popup = await ctx.newPage();
-  await popup.goto(`chrome-extension://${extId}/src/pages/popup.html`);
+  await popup.goto(popupUrl);
   const tabId = await popup.evaluate(async (u) => (await chrome.tabs.query({ url: u + '/*' }))[0].id, base);
-  const started = await popup.evaluate((tabId) => chrome.runtime.sendMessage({ type: 'start', tabId }), tabId);
-  if (!started.ok) throw new Error('start failed: ' + started.reason);
-  const proofId = started.proofId;
+  const proofId = await popup.evaluate(async () => Object.keys((await chrome.storage.local.get('proofs')).proofs)[0]);
 
   await page.bringToFront();
   await page.click('#essay');
@@ -90,7 +156,7 @@ try {
   await chat.waitForTimeout(500);
   const stored = (needle) => popup.evaluate(async (n) => JSON.stringify(await chrome.storage.local.get(null)).includes(n), needle);
   const tabIs = async (want) => {
-    const got = await popup.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'status', tabId: (await chrome.tabs.query({ url: 'https://chatgpt.com/*' }))[0].id })).ai.state);
+    const got = await popup.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'status', url: 'https://chatgpt.com/', tabId: (await chrome.tabs.query({ url: 'https://chatgpt.com/*' }))[0].id })).ai.state);
     if (got !== want) fail(`AI tab should be ${want}, is ${got}`);
   };
   // The panel is in a closed shadow root, out of reach of selectors, so click by position.
@@ -276,13 +342,26 @@ try {
   if (!desc.includes('1 AI chat removed') || /https?:/.test(desc)) fail('unexpected description: ' + desc);
   if (desc.length > 5000) fail('description longer than YouTube allows: ' + desc.length);
 
+  // Taking a site away stops its document and unloads the recorder.
+  const last = await menuFor(page);
+  await last.screenshot({ path: path.join(shots, 'popup.png'), fullPage: true });
+  await last.click(`#sites li:has-text("${base.slice(7)}") button`);
+  await last.waitForTimeout(600);
+  const [count0, stopped] = await popup.evaluate(async (id) => { const m = (await chrome.storage.local.get('proofs')).proofs[id]; return [m.count, !m.recording]; }, proofId);
+  if (!stopped) fail('the document is still recording after its site was removed');
+  await page.bringToFront();
+  await page.click('#essay');
+  await page.keyboard.type('unseen');
+  await page.waitForTimeout(1500);
+  if ((await countNow()) !== count0) fail('typing was recorded after the site was removed');
+  await page.reload();
+  // Chrome may leave an empty world behind, so look for the recorder itself.
+  if ((await recorderIn(page)) && (await inPage(page, 'window.__proofOfThought === true'))) fail('the recorder still loads on a removed site');
+  console.log('removing a site stops its recording');
+
   console.log('requests to outside sites:', outside.length);
   if (outside.length) fail('something contacted ' + outside.join(', '));
 
-  await popup.reload();
-  await popup.waitForTimeout(300);
-  await popup.setViewportSize({ width: 372, height: 560 });
-  await popup.screenshot({ path: path.join(shots, 'popup.png') });
   console.log(process.exitCode ? 'E2E FAILED' : 'E2E PASSED');
 } finally {
   await ctx.close();

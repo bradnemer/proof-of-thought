@@ -12,16 +12,19 @@ A browser extension that records how a piece of writing was made, including typi
 
 - `SERVER.md` is a shelved design for a server that hosted summary cards. The extension no longer has cards, so nothing here is planned.
 
+- `fonts/` holds the Red Hat fonts the website uses, so visitors' browsers do not contact Google.
+
 - `extension/` is a working prototype of the Chrome extension. See below.
 
 ## Try the prototype
 
 1. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension` folder.
-3. Open a page with a text box, click into the text, then click the extension icon and press **Start recording**.
-4. Write. Use ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek in another tab as you normally would. A small panel asks whether to record the chats in that tab; choose **Record** or **Not now**.
-5. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and how complete the record is.
-6. Click **Make time-lapse video** in the report, then download the video.
+3. Open a page with a text box, click into the text, then click the extension icon and press **Start recording**. The first time on each site, Chrome asks you to allow it; recording starts once you do.
+4. In the extension menu, turn on the AI chat sites you use. Chrome asks to allow each.
+5. Write. Use ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek in another tab as you normally would. A small panel asks whether to record the chats in that tab; choose **Record** or **Not now**.
+6. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and how complete the record is.
+7. Click **Make time-lapse video** in the report, then download the video.
 
 The extension does three things: it records a writing session, analyzes it on your computer, and makes a time-lapse video. It has no server and makes no outside connections: its security policy blocks them. Everything stays in the browser until you download a video and share it yourself.
 
@@ -44,13 +47,16 @@ The extension does three things: it records a writing session, analyzes it on yo
 - **Reply capture is generic.** A reply is the text that appears on the chat page after a prompt. Site-specific adapters would be more precise. Copy buttons on chat sites are not seen, but pasting their text is still matched against the reply.
 - **Permission covers the whole tab.** Starting a new chat in a tab you said yes to records that chat too. The panel shows while it is recording; press **Stop** there first.
 - **One text box per page** is recorded.
+- **Local files are not supported.** Only `http` and `https` pages can be recorded.
 - **Videos are recorded in real time.** A video takes as long to make as it lasts: 30 seconds to under 2 minutes.
 
 ### Security
 
+- The extension starts with access to no site. Chrome asks about each one, the recorder loads only on sites you allowed, and the menu lists them with a **Remove** button. Removing a site stops its recording. Updating from a version that ran on every site hands that access back, so documents you were recording show as paused until you press **Resume recording**.
+- No file of the extension can be loaded by web pages, so a site cannot detect the extension that way.
 - Web pages, and the recorder that runs inside them, cannot read the extension's storage. A page can add edits only to a record made on its own site, only an AI chat tab you said yes to can add chats, and no page can list, read or delete records.
 - Each session keeps the site's name, not the full address of the page. The document's own address is kept only to recognise the page when you come back.
-- The first run of version 0.3 deletes the signing key, signatures and full addresses that earlier versions stored.
+- The first run of version 0.3 or later deletes the signing key, signatures and full addresses that earlier versions stored.
 
 ### Tests
 

@@ -178,7 +178,7 @@ const catOfLabel = (label) => ({ spelling: 's', fact: 'f', review: 'r', ideas: '
 function renderLedger(cls) {
   const body = $('ledger').tBodies[0];
   if (!cls.chats.length) {
-    body.replaceChildren(el('tr', {}, el('td', { colSpan: 5, className: 'small' }, 'No AI chats recorded. When you open ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek while recording, you are asked whether to add the chats in that tab.')));
+    body.replaceChildren(el('tr', {}, el('td', { colSpan: 5, className: 'small' }, 'No AI chats recorded. Turn on the AI chat sites you use in the extension menu. When you open one while recording, you are asked whether to add the chats in that tab.')));
     return;
   }
   body.replaceChildren(...cls.chats.map((c) => {
