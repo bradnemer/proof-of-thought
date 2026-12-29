@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { diff, apply } from '../src/core/diff.js';
-import { seal, verifyChain } from '../src/core/chain.js';
 import { replay } from '../src/core/replay.js';
-import { classify } from '../src/core/classify.js';
+import { classify, collectChats } from '../src/core/classify.js';
 import { signals } from '../src/core/signals.js';
 import { pasteMatch, ideaOverlap } from '../src/core/similarity.js';
 import { keywordLabel } from '../src/core/labels.js';
-import { summarizeWithHash, signProof, verifyProof, FORMAT } from '../src/core/proof.js';
+import { summarize } from '../src/core/summary.js';
+import { tabState, currentDoc, withoutChat, PAUSE_AFTER } from '../src/ai.js';
 
 const T0 = Date.UTC(2026, 11, 20, 9, 0, 0);
 const sec = (s) => T0 + s * 1000;
@@ -30,17 +30,6 @@ test('diff uses the caret to place a repeated character', () => {
   // Typing a third "l" after "hel" in "helo": caret ends at 4.
   assert.deepEqual(diff('helo', 'hello', 4), { pos: 3, del: 0, ins: 'l' });
   assert.deepEqual(diff('helo', 'hello', 3), { pos: 2, del: 0, ins: 'l' });
-});
-
-test('hash chain detects any change', async () => {
-  const { events } = await seal([{ type: 'start', t: 1 }, { type: 'edit', t: 2, pos: 0, del: 0, ins: 'a', kind: 'typed' }]);
-  assert.equal((await verifyChain(events)).ok, true);
-  const tampered = events.map((e) => ({ ...e }));
-  tampered[1].ins = 'b';
-  const r = await verifyChain(tampered);
-  assert.equal(r.ok, false);
-  assert.equal(r.badIndex, 1);
-  assert.equal((await verifyChain([events[1]])).ok, false);
 });
 
 test('replay rebuilds the text and remembers where each character came from', () => {
@@ -164,28 +153,54 @@ test('signals measure revision and pauses', () => {
   assert.ok(s.outOfOrder >= 1);
 });
 
-test('a signed full proof verifies, and tampering is caught', async () => {
-  const { evs, text } = scenario();
-  const { events, head } = await seal(evs);
-  const summary = await summarizeWithHash(events);
-  assert.equal(Object.values(summary.shares).reduce((a, b) => a + b, 0), 100);
-  const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-  const pub = await crypto.subtle.exportKey('jwk', keys.publicKey);
-  const proof = await signProof({ format: FORMAT, level: 'full', doc: { title: 'Essay' }, createdAt: '2026-12-20T09:00:00Z', summary, chain: { head, count: events.length }, events }, keys.privateKey, pub);
-  const ok = await verifyProof(proof, text);
-  assert.equal(ok.ok, true, JSON.stringify(ok.checks));
-  assert.ok(ok.checks.some((c) => c.label === 'Text matches the proof'));
+test('a model label counts, and the writer\u2019s own label beats it', () => {
+  const prompt = { type: 'ai_prompt', t: 1, id: 'c', site: 'claude.ai', text: 'Write an essay' };
+  const label = (label, by) => ({ type: 'label', t: 2, id: 'c', label, by });
+  const got = (...evs) => { const [c] = collectChats([prompt, ...evs]).chats; return [c.label, c.labelSource]; };
+  assert.deepEqual(got(), ['drafting', 'keywords']);
+  assert.deepEqual(got(label('review', 'model')), ['review', 'model']);
+  assert.deepEqual(got(label('fact', 'writer'), label('review', 'model')), ['fact', 'writer']);
+  assert.deepEqual(got(label('review', 'model'), label('fact')), ['fact', 'writer']); // records from 0.2 have no `by`
+});
 
-  const edited = structuredClone(proof);
-  edited.summary.shares.h = 99;
-  assert.equal((await verifyProof(edited)).ok, false);
+test('AI tabs are asked first, and pause when the writer stops writing', () => {
+  const site = 'https://claude.ai';
+  const now = 10 * PAUSE_AFTER;
+  const proofs = { a: { id: 'a', recording: true, editedAt: now - 1000 }, b: { id: 'b', recording: true, editedAt: now - 5000 } };
+  const yes = { site, proofId: 'a', at: now - 2 * PAUSE_AFTER, ids: [] };
+  assert.equal(tabState(undefined, site, {}, now).state, 'none');
+  assert.equal(tabState(undefined, site, { a: { id: 'a', recording: false } }, now).state, 'none');
+  assert.equal(tabState(undefined, site, proofs, now).state, 'ask');
+  assert.equal(tabState({ ...yes, proofId: null }, site, proofs, now).state, 'off');
+  assert.deepEqual(tabState(yes, site, proofs, now), { state: 'on', proofId: 'a', left: PAUSE_AFTER - 1000 });
+  assert.equal(tabState(yes, site, proofs, now + PAUSE_AFTER).state, 'paused');
+  assert.equal(tabState(yes, 'https://chatgpt.com', proofs, now).state, 'ask');
+  assert.equal(tabState(yes, site, { b: proofs.b }, now).state, 'ask');
+  assert.equal(currentDoc(proofs).id, 'a');
+});
 
-  const rewritten = structuredClone(proof);
-  rewritten.events[3].ins = 'X';
-  assert.equal((await verifyProof(rewritten)).ok, false);
-
-  const otherText = await verifyProof(proof, text + ' extra');
-  assert.ok(otherText.checks.some((c) => c.label === 'Text differs from the proof'));
+test('removing a chat takes out its prompt, reply, label and copies, and nothing else', () => {
+  const site = 'claude.ai';
+  const events = [
+    { type: 'start', t: 0 },
+    { type: 'ai_copy', t: 1, site, text: 'copied before any prompt' },
+    { type: 'ai_prompt', t: 2, id: 'one', site, text: 'secret prompt' },
+    { type: 'ai_reply', t: 3, id: 'one', text: 'secret reply' },
+    { type: 'ai_copy', t: 4, site, text: 'secret copy' },
+    { type: 'label', t: 5, id: 'one', label: 'ideas', by: 'model' },
+    { type: 'ai_prompt', t: 6, id: 'two', site, text: 'keep me' },
+    { type: 'ai_copy', t: 7, site, text: 'keep this copy' },
+    { type: 'edit', t: 8, pos: 0, del: 0, ins: 'hello', kind: 'typed' },
+  ];
+  const { chats, copies } = collectChats(events);
+  assert.deepEqual(chats.map((c) => c.id), ['copy1', 'one', 'two']);
+  const left = withoutChat(events, 'one', copies);
+  assert.doesNotMatch(JSON.stringify(left), /secret|"one"/);
+  assert.equal(left.length, events.length - 4);
+  assert.equal(withoutChat(events, 'copy1', copies).length, events.length - 1);
+  const s = summarize([...left, { type: 'chat_removed', t: 9 }]);
+  assert.equal(s.aiInteractions, 2);
+  assert.equal(s.removedChats, 1);
 });
 
 import { prepare, opsAt, Player, wrap } from '../src/core/film.js';

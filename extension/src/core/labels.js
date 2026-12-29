@@ -1,5 +1,5 @@
-// What an AI chat was used for. The writer confirms each label; until then a
-// suggestion is used, from Gemini Nano where available, otherwise keywords.
+// What an AI chat was used for. Chrome's on-device model (Gemini Nano) decides,
+// or keywords where it is not available. The writer can change any label.
 
 export const LABELS = {
   spelling: 'Spelling and grammar',

@@ -1,12 +1,12 @@
-// Service worker: the only writer of the event record. Every event is sealed
-// into a hash chain here, in arrival order, through one serial queue.
+// Service worker: the only writer of the event record. Events are added in
+// arrival order, through one serial queue.
 
-import { seal, GENESIS } from './core/chain.js';
 import { replay } from './core/replay.js';
-import { summarizeWithHash, signProof, FORMAT } from './core/proof.js';
+import { collectChats } from './core/classify.js';
+import { LABELS } from './core/labels.js';
 import { CHUNK, getProofs, getMeta, getEvents } from './store.js';
-import { deviceKey } from './keys.js';
-import { siteOf, fromExtension, pageSite, aiHost, cleanEdits, cleanAi } from './guard.js';
+import { AI_SITES, siteOf, fromExtension, pageSite, aiHost, cleanEdits, cleanAi } from './guard.js';
+import { tabState, currentDoc, withoutChat } from './ai.js';
 
 const local = () => chrome.storage.local;
 
@@ -14,8 +14,6 @@ const local = () => chrome.storage.local;
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 // Having this listener starts the worker, and so the line above, with Chrome.
 chrome.runtime.onStartup.addListener(() => {});
-// Move a key left by version 0.1 out of readable storage straight away.
-deviceKey().catch(() => {});
 
 let queue = Promise.resolve();
 function serial(fn) {
@@ -29,7 +27,7 @@ function newId() {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-export function docKey(url) {
+function docKey(url) {
   try {
     const u = new URL(url);
     return u.origin + u.pathname + u.search;
@@ -44,62 +42,87 @@ async function saveMeta(meta) {
   await local().set({ proofs });
 }
 
+// Add events to a record. Returns its meta.
 async function append(id, events) {
   const meta = await getMeta(id);
   if (!meta || !events.length) return meta;
-  const { events: sealed, head } = await seal(events, meta.head || GENESIS, meta.count);
   const byChunk = new Map();
-  for (const ev of sealed) {
-    const n = Math.floor(ev.i / CHUNK);
-    if (!byChunk.has(n)) byChunk.set(n, []);
-    byChunk.get(n).push(ev);
-  }
-  const keys = [...byChunk.keys()].map((n) => `ev:${id}:${n}`);
-  const got = await local().get(keys);
-  const put = {};
-  for (const [n, list] of byChunk) {
-    const k = `ev:${id}:${n}`;
-    put[k] = (got[k] || []).concat(list);
-  }
-  await local().set(put);
-  meta.count += sealed.length;
-  meta.head = head;
+  events.forEach((ev, k) => {
+    const i = meta.count + k;
+    const key = `ev:${id}:${Math.floor(i / CHUNK)}`;
+    if (!byChunk.has(key)) byChunk.set(key, []);
+    byChunk.get(key).push({ ...ev, i });
+  });
+  const got = await local().get([...byChunk.keys()]);
+  await local().set(Object.fromEntries([...byChunk].map(([key, list]) => [key, (got[key] || []).concat(list)])));
+  meta.count += events.length;
   meta.updatedAt = Date.now();
+  if (events.some((e) => e.type === 'edit')) meta.editedAt = meta.updatedAt;
   await saveMeta(meta);
   return meta;
 }
+
+const chunkKeys = (meta) => Array.from({ length: Math.ceil(meta.count / CHUNK) }, (_, n) => `ev:${meta.id}:${n}`);
+
+// Rewrite a record's events in place. `fn` returns the events to keep.
+async function rewrite(meta, fn) {
+  const got = await local().get(chunkKeys(meta));
+  await local().set(Object.fromEntries(Object.entries(got).map(([key, list]) => [key, fn(list)])));
+}
+
+// Versions 0.1 and 0.2 signed proofs and recorded full page addresses. Remove
+// the key, the signing data and the addresses.
+async function upgrade() {
+  if ((await local().get('layout')).layout >= 3) return;
+  const proofs = await getProofs();
+  for (const meta of Object.values(proofs)) {
+    for (const k of ['head', 'stamps', 'anchors']) delete meta[k];
+    await rewrite(meta, (list) => list.map(({ h, url, ...ev }) => (ev.type === 'start' ? { ...ev, host: ev.host || meta.host } : ev)));
+  }
+  await local().set({ proofs });
+  await local().remove('deviceKey');
+  indexedDB.deleteDatabase('proof-of-thought');
+  await local().set({ layout: 3 });
+}
+serial(upgrade);
 
 async function findRecording(url) {
   const key = docKey(url);
   return Object.values(await getProofs()).find((m) => m.recording && m.docKey === key) || null;
 }
 
-async function buildProof(id, level, { video = false } = {}) {
-  const meta = await getMeta(id);
-  const events = await getEvents(id);
-  const summary = await summarizeWithHash(events);
-  if (video) {
-    // The card page shows shares, not raw counts or signal details; leaving
-    // them out keeps the QR code small enough to scan from a video.
-    delete summary.counts;
-    delete summary.signals;
-  }
-  const proof = {
-    format: FORMAT,
-    level,
-    // A summary card names only the title; the full proof also names the site.
-    // A video card says it came from a video, so checkers can point readers to
-    // the video's publish date, which the writer cannot change.
-    doc: level === 'full' ? { title: meta.title, host: meta.host } : video ? { title: meta.title, via: 'video' } : { title: meta.title },
-    summary,
-    chain: { head: meta.head || GENESIS, count: meta.count },
-    createdAt: new Date().toISOString(),
-  };
-  const { privateKey, publicJwk } = await deviceKey();
-  const signed = await signProof(proof, privateKey, publicJwk);
-  if (level === 'full') signed.events = events;
-  return signed;
+// ---------- AI chat tabs ----------
+
+const getAi = async () => (await chrome.storage.session.get('ai')).ai || {};
+
+// Change the stored answers. Call inside serial().
+async function editAi(fn) {
+  const ai = await getAi();
+  fn(ai);
+  await chrome.storage.session.set({ ai });
 }
+
+const aiState = async (tabId, site) => tabState((await getAi())[tabId], site, await getProofs(), Date.now());
+
+async function choose(tabId, site, proofId) {
+  await editAi((ai) => (ai[tabId] = { site, proofId, at: Date.now(), ids: [] }));
+}
+
+// Tell open AI chat tabs to ask again what they should do.
+async function tellAiTabs() {
+  const tabs = await chrome.tabs.query({ url: AI_SITES.map((h) => `https://${h}/*`) });
+  for (const t of tabs) tabSend(t.id, { type: 'pot-ai' });
+}
+
+// Forget the answers that `match` picks out, and update the AI tabs.
+async function forget(match) {
+  await editAi((ai) => {
+    for (const [tabId, entry] of Object.entries(ai)) if (match(entry, +tabId)) delete ai[tabId];
+  });
+  tellAiTabs();
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => serial(() => editAi((ai) => delete ai[tabId])));
 
 async function tabSend(tabId, msg) {
   try {
@@ -145,23 +168,63 @@ const pageHandlers = {
     });
   },
 
-  // From an AI chat page: goes into every document being recorded.
+  // An AI chat page asks whether to record, offer to, or stay quiet. It is not
+  // told which documents exist.
+  async aiState(msg, sender, site) {
+    if (!aiHost(site)) return { state: 'none' };
+    const { state, left } = await serial(() => aiState(sender.tab.id, site));
+    return { state, left };
+  },
+
+  // The writer answered on the AI chat page. Yes means the document they last
+  // wrote in; the extension menu can pick another.
+  async aiChoose(msg, sender, site) {
+    if (!aiHost(site)) return { ok: false };
+    return serial(async () => {
+      const doc = msg.on === true ? currentDoc(await getProofs()) : null;
+      if (msg.on === true && !doc) return { ok: false };
+      await choose(sender.tab.id, site, doc && doc.id);
+      return { ok: true };
+    });
+  },
+
+  // From an AI chat page: goes into the document the writer chose for the tab.
   async ai(msg, sender, site) {
     const host = aiHost(site);
     const event = host && cleanAi(msg.event, host);
     if (!event) return { ok: false };
     return serial(async () => {
-      const recording = Object.values(await getProofs()).filter((m) => m.recording);
-      for (const m of recording) await append(m.id, [event]);
-      return { ok: true, proofs: recording.length };
+      const s = await aiState(sender.tab.id, site);
+      if (s.state !== 'on') return { ok: false };
+      if (event.type === 'ai_prompt') await editAi((ai) => ai[sender.tab.id].ids.push(event.id));
+      // A reply belongs to a prompt recorded from the same tab, under the same answer.
+      if (event.type === 'ai_reply' && !(await getAi())[sender.tab.id].ids.includes(event.id)) return { ok: false };
+      await append(s.proofId, [event]);
+      return { ok: true };
     });
   },
 };
 
 // From the extension's own pages: menu, report and video.
 const extensionHandlers = {
+  // `by: 'model'` marks a purpose picked by the on-device model.
   async label(msg) {
-    return serial(() => append(msg.proofId, [{ type: 'label', t: Date.now(), id: msg.chatId, label: msg.label }]).then(() => ({ ok: true })));
+    if (!Object.hasOwn(LABELS, msg.label)) return { ok: false };
+    const event = { type: 'label', t: Date.now(), id: String(msg.chatId), label: msg.label, by: msg.by === 'model' ? 'model' : 'writer' };
+    return serial(() => append(msg.proofId, [event]).then(() => ({ ok: true })));
+  },
+
+  // Delete one AI chat for good. Only the fact that one was removed is kept.
+  async removeChat(msg) {
+    return serial(async () => {
+      const meta = await getMeta(msg.proofId);
+      if (!meta) return { ok: false };
+      const { chats, copies } = collectChats(await getEvents(meta.id));
+      if (!chats.some((c) => c.id === msg.chatId)) return { ok: false };
+      await rewrite(meta, (list) => withoutChat(list, msg.chatId, copies));
+      await append(meta.id, [{ type: 'chat_removed', t: Date.now() }]);
+      return { ok: true };
+    });
   },
 
   async status(msg) {
@@ -169,7 +232,21 @@ const extensionHandlers = {
     const key = docKey(tab.url || '');
     const proofs = Object.values(await getProofs()).sort((a, b) => b.updatedAt - a.updatedAt);
     const here = proofs.find((m) => m.docKey === key) || null;
-    return { url: tab.url, here, proofs };
+    const site = siteOf(tab.url || '');
+    const ai = aiHost(site) ? await serial(() => aiState(tab.id, site)) : null;
+    return { url: tab.url, here, proofs, ai };
+  },
+
+  // The writer picked a document, or none, for an AI chat tab in the menu.
+  async aiSet(msg) {
+    const site = siteOf((await chrome.tabs.get(msg.tabId)).url || '');
+    if (!aiHost(site)) return { ok: false };
+    return serial(async () => {
+      if (msg.proofId && !(await getMeta(msg.proofId))?.recording) return { ok: false };
+      await choose(msg.tabId, site, msg.proofId || null);
+      tabSend(msg.tabId, { type: 'pot-ai' });
+      return { ok: true };
+    });
   },
 
   async start(msg) {
@@ -184,13 +261,16 @@ const extensionHandlers = {
       try {
         host = new URL(tab.url).hostname;
       } catch {}
-      meta = { id: newId(), docKey: docKey(tab.url), host, title: tab.title || host, createdAt: Date.now(), updatedAt: Date.now(), count: 0, head: GENESIS };
+      meta = { id: newId(), docKey: docKey(tab.url), host, title: tab.title || host, createdAt: Date.now(), updatedAt: Date.now(), count: 0 };
     }
     await serial(async () => {
       if (existing) meta = (await getMeta(existing.id)) || meta;
       meta.recording = true;
       meta.editorKey = pick.editorKey;
+      meta.editedAt = Date.now();
       await saveMeta(meta);
+      // A no was about the documents recorded then, so ask again.
+      await forget((e) => e.proofId === null);
     });
     const lastText = replay(await getEvents(meta.id)).text;
     await tabSend(msg.tabId, { type: 'pot-start', proofId: meta.id, editorKey: pick.editorKey, lastText });
@@ -204,6 +284,7 @@ const extensionHandlers = {
       if (!meta) return { ok: false };
       meta.recording = false;
       await saveMeta(meta);
+      await forget((e) => e.proofId === meta.id);
       return { ok: true };
     });
   },
@@ -213,19 +294,12 @@ const extensionHandlers = {
       const proofs = await getProofs();
       const meta = proofs[msg.proofId];
       if (!meta) return { ok: false };
-      const keys = [];
-      for (let n = 0; n * CHUNK < meta.count; n++) keys.push(`ev:${meta.id}:${n}`);
-      await local().remove(keys);
+      await local().remove(chunkKeys(meta));
       delete proofs[msg.proofId];
       await local().set({ proofs });
+      await forget((e) => e.proofId === meta.id);
       return { ok: true };
     });
-  },
-
-  async sign(msg) {
-    // Wait for queued writes so the proof covers every event received.
-    await serial(() => null);
-    return { ok: true, proof: await buildProof(msg.proofId, msg.level === 'summary' || msg.video ? 'summary' : 'full', { video: !!msg.video }) };
   },
 };
 

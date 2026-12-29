@@ -1,6 +1,8 @@
 # Proof of Thought: server design
 
-The first release needs no server (see "No server of our own" in [PLAN.md](PLAN.md)). This document describes the small, optional server to build **only when a feature needs one**. It covers what the server would do, what it would store, its API, the recommended technology, security, costs and running it.
+> **Shelved.** Version 0.3 removed summary cards, proof files and signatures, which this server was designed around. It is kept for reference only; none of it is planned.
+
+The first release needs no server (see [PLAN.md](PLAN.md)). This document describes the small, optional server to build **only when a feature needs one**. It covers what the server would do, what it would store, its API, the recommended technology, security, costs and running it.
 
 ## Principles
 

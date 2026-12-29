@@ -2,10 +2,8 @@ import { getMeta, getEvents, getSettings } from '../store.js';
 import { replay } from '../core/replay.js';
 import { classify, CATEGORIES } from '../core/classify.js';
 import { signals, timeline, clockAt } from '../core/signals.js';
-import { summarize } from '../core/proof.js';
-import { verifyChain, sha256Hex } from '../core/chain.js';
+import { summarize } from '../core/summary.js';
 import { LABELS, NANO_SYSTEM_PROMPT, NANO_SCHEMA } from '../core/labels.js';
-import { encodeCard } from '../core/link.js';
 
 const CAT = {
   h: ['Human written', 'Typed by the writer with no AI chat behind it.'],
@@ -14,7 +12,7 @@ const CAT = {
   r: ['AI reviewed', 'Revisions made soon after asking an AI for feedback.'],
   i: ['AI-inspired', 'The writer\u2019s own words on an idea from an AI reply.'],
   g: ['AI-generated', 'Pasted from an AI reply, or retyped nearly word for word.'],
-  p: ['Pasted from elsewhere', 'Pasted text that matches no AI reply: quotes, notes, other sources.'],
+  p: ['Pasted from elsewhere', 'Pasted text that matches no recorded AI chat: quotes, notes, other sources.'],
   u: ['Unobserved', 'Appeared while nothing was recording, so its origin is unknown.'],
 };
 
@@ -44,7 +42,6 @@ const mins = (ms) => {
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
 let filter = null;
-let suggestions = {}; // chat id -> { label, source: 'nano' }
 let state = null;
 
 async function load() {
@@ -66,7 +63,7 @@ async function load() {
     tl: timeline(rep),
   };
   render();
-  suggest();
+  askModel();
 }
 
 function render() {
@@ -169,7 +166,7 @@ function renderTimeline(cls) {
     const at = clockAt(tl, c.t);
     const dot = svg('circle', { cx: x(at), cy: pad.t + 6, r: 6, fill: color(catOfLabel(c.label)) });
     const t = svg('title');
-    t.textContent = `${LABELS[c.label]} chat at ${clock(at)}: ${c.prompt.slice(0, 80)}`;
+    t.textContent = `${LABELS[c.label]} chat at ${clock(at)}: ${c.prompt.slice(0, 80) || 'copied text'}`;
     dot.append(t);
     chart.append(dot);
   }
@@ -181,23 +178,20 @@ const catOfLabel = (label) => ({ spelling: 's', fact: 'f', review: 'r', ideas: '
 function renderLedger(cls) {
   const body = $('ledger').tBodies[0];
   if (!cls.chats.length) {
-    body.replaceChildren(el('tr', {}, el('td', { colSpan: 4, className: 'small' }, 'No AI chats recorded while this document was open. Chats on ChatGPT, Claude, Gemini, Copilot, Perplexity and DeepSeek are picked up automatically.')));
+    body.replaceChildren(el('tr', {}, el('td', { colSpan: 5, className: 'small' }, 'No AI chats recorded. When you open ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek while recording, you are asked whether to add the chats in that tab.')));
     return;
   }
   body.replaceChildren(...cls.chats.map((c) => {
-    const sug = suggestions[c.id];
-    const shownLabel = c.labelSource === 'writer' ? c.label : sug?.label || c.label;
     const select = el('select', { 'aria-label': 'What this chat was for', onchange: (e) => setLabel(c.id, e.target.value) },
-      ...Object.entries(LABELS).map(([k, v]) => el('option', { value: k, selected: k === shownLabel }, v)));
-    const src = c.labelSource === 'writer'
-      ? el('span', { className: 'src' }, 'Confirmed by you')
-      : el('span', { className: 'src' }, sug ? 'Suggested on this device' : 'Keyword guess', el('button', { onclick: () => setLabel(c.id, shownLabel) }, 'Confirm'));
+      ...Object.entries(LABELS).map(([k, v]) => el('option', { value: k, selected: k === c.label }, v)));
+    const src = el('span', { className: 'src' }, { writer: 'Set by you', model: 'Set by Chrome\u2019s built-in model', keywords: 'Guessed from keywords', copy: 'Assumed for copied text' }[c.labelSource]);
     const kept = CATEGORIES.filter((k) => c.kept[k] > 0).map((k) => el('div', { className: 'k' }, el('i', { style: `background:${color(k)}` }), `${c.kept[k]} chars ${CAT[k][0]}`));
     return el('tr', {},
       el('td', {}, new Date(c.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), el('span', { className: 'src' }, c.site)),
-      el('td', { className: 'prompt' }, c.prompt, c.reply ? el('details', {}, el('summary', {}, 'AI reply'), el('div', { className: 'reply' }, c.reply)) : el('span', { className: 'src' }, 'No reply captured')),
+      el('td', { className: 'prompt' }, c.prompt || 'Text copied from this site, with no prompt recorded', c.reply ? el('details', {}, el('summary', {}, 'AI reply'), el('div', { className: 'reply' }, c.reply)) : el('span', { className: 'src' }, 'No reply captured')),
       el('td', {}, select, src),
-      el('td', {}, el('div', { className: 'kept' }, ...(kept.length ? kept : [el('span', { className: 'small' }, 'Nothing traced to this chat')]))));
+      el('td', {}, el('div', { className: 'kept' }, ...(kept.length ? kept : [el('span', { className: 'small' }, 'Nothing traced to this chat')]))),
+      el('td', {}, el('button', { className: 'btn', onclick: () => removeChat(c) }, 'Remove')));
   }));
 }
 
@@ -206,44 +200,55 @@ async function setLabel(chatId, label) {
   load();
 }
 
-// Gemini Nano only pre-fills the purpose menu. Scores change when the writer
-// confirms, so every device computes the same figures from the same record.
-async function suggest() {
+async function removeChat(c) {
+  const traced = CATEGORIES.some((k) => c.kept[k] > 0);
+  const warn = traced ? '\n\nSome of your text is traced to it. That text will no longer be linked to an AI chat.' : '';
+  if (!confirm(`Remove this AI chat from the record for good?${warn}\n\nThe report and video will say that a chat was removed, but not what it said.`)) return;
+  await chrome.runtime.sendMessage({ type: 'removeChat', proofId: id, chatId: c.id });
+  load();
+}
+
+// Gemini Nano, Chrome's built-in model, works out what each chat was for. It
+// runs on this computer and sees only the prompt. Answers are saved in the
+// record, so the report and the video agree.
+let asking = false;
+async function askModel() {
+  if (asking) return;
   const note = $('nanoState');
-  const settings = await getSettings();
-  const pending = state.cls.chats.filter((c) => c.labelSource !== 'writer' && !suggestions[c.id]);
-  if (!settings.nano) {
-    note.textContent = 'On-device suggestions are off. Turn them on in the extension menu.';
+  if (!(await getSettings()).nano) {
+    note.textContent = 'Chrome\u2019s built-in model is turned off in the extension menu, so purposes are guessed from keywords.';
     return;
   }
   if (typeof LanguageModel === 'undefined') {
     note.textContent = 'This browser has no built-in model, so purposes are guessed from keywords.';
     return;
   }
+  asking = true;
   try {
+    // Never starts a download: the model is used only if Chrome already has it.
     const avail = await LanguageModel.availability();
     if (avail !== 'available') {
-      note.textContent = avail === 'unavailable' ? 'Chrome\u2019s built-in model is not available on this device, so purposes are guessed from keywords.' : 'Chrome is still downloading its built-in model. Until then, purposes are guessed from keywords.';
+      note.textContent = avail === 'downloading' ? 'Chrome is still downloading its built-in model. Until then, purposes are guessed from keywords.' : 'Chrome\u2019s built-in model is not ready on this computer, so purposes are guessed from keywords.';
       return;
     }
-    if (!pending.length) {
-      note.textContent = 'Suggestions come from Chrome\u2019s built-in model on this device.';
-      return;
+    const pending = state.cls.chats.filter((c) => c.labelSource === 'keywords');
+    if (pending.length) {
+      note.textContent = 'Asking Chrome\u2019s built-in model on this computer\u2026';
+      const base = await LanguageModel.create({ initialPrompts: [{ role: 'system', content: NANO_SYSTEM_PROMPT }] });
+      for (const c of pending) {
+        const s = await base.clone();
+        const out = await s.prompt(c.prompt.slice(0, 2000), { responseConstraint: NANO_SCHEMA });
+        s.destroy();
+        await chrome.runtime.sendMessage({ type: 'label', proofId: id, chatId: c.id, label: JSON.parse(out).label, by: 'model' });
+      }
+      base.destroy();
+      load();
     }
-    note.textContent = 'Asking the built-in model on this device\u2026';
-    const base = await LanguageModel.create({ initialPrompts: [{ role: 'system', content: NANO_SYSTEM_PROMPT }] });
-    for (const c of pending) {
-      const s = await base.clone();
-      const out = await s.prompt(c.prompt.slice(0, 2000), { responseConstraint: NANO_SCHEMA });
-      s.destroy();
-      const label = JSON.parse(out).label;
-      if (LABELS[label]) suggestions[c.id] = { label, source: 'nano' };
-    }
-    base.destroy();
-    note.textContent = 'Suggestions come from Chrome\u2019s built-in model on this device. Confirm each one to count it.';
-    renderLedger(state.cls);
+    note.textContent = 'Purposes come from Chrome\u2019s built-in model, on this computer.';
   } catch (e) {
-    note.textContent = 'The built-in model could not suggest purposes (' + e.message + '), so purposes are guessed from keywords.';
+    note.textContent = 'Chrome\u2019s built-in model could not answer (' + e.message + '), so some purposes are guessed from keywords.';
+  } finally {
+    asking = false;
   }
 }
 
@@ -262,17 +267,20 @@ function renderSignals(sig) {
 const ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2bb07f"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e9a92a"/><path d="M12 6.5v7M12 17v.5" stroke="#0b1f4b" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function renderIntegrity() {
-  const { events, rep, sum, meta } = state;
+  const { rep, sum } = state;
   const checks = [];
-  const chain = await verifyChain(events);
-  checks.push([chain.ok && chain.head === meta.head, chain.ok ? 'Record unaltered' : 'Record broken', chain.ok ? `${events.length} events, each hashed into the one before` : `${chain.reason} at event ${chain.badIndex}`]);
   let match = 0;
   for (const c of rep.checks) if ((await sha256Hex(c.textAt)) === c.h) match++;
   checks.push([match === rep.checks.length, `${match} of ${rep.checks.length} snapshots match`, 'Every 30 seconds the page\u2019s actual text is fingerprinted. Replaying the edits must give the same text.']);
   checks.push([!rep.errors.length, rep.errors.length ? `${rep.errors.length} edits did not fit` : 'Every edit replays cleanly', rep.errors.length ? 'Some edits did not match the text at that point.' : 'The final text is rebuilt from the first keystroke.']);
   checks.push([sum.observed >= 95, `${sum.observed}% observed while written`, sum.observed >= 95 ? 'Nearly all text has a keystroke trail.' : 'Some text appeared while nothing was recording.']);
-  $('head').textContent = 'Chain head ' + (meta.head || '');
+  if (sum.removedChats) checks.push([false, `${sum.removedChats} AI chat${sum.removedChats === 1 ? '' : 's'} removed by the writer`, 'Text that came from a removed chat is no longer linked to AI.']);
   $('checks').replaceChildren(...checks.map(([ok, b, s]) => {
     const li = el('li', {});
     li.innerHTML = ok ? ICON_OK : ICON_NO; // fixed markup only
@@ -281,42 +289,9 @@ async function renderIntegrity() {
   }));
 }
 
-async function exportProof(level) {
-  const r = await chrome.runtime.sendMessage({ type: 'sign', proofId: id, level });
-  if (!r?.ok) return alert('Could not sign the proof: ' + (r?.reason || 'unknown error'));
-  const blob = new Blob([JSON.stringify(r.proof, null, 2)], { type: 'application/json' });
-  const slug = (state.meta.title || 'document').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'document';
-  const a = el('a', { href: URL.createObjectURL(blob), download: `proof-of-thought-${slug}${level === 'summary' ? '-summary' : ''}.json` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-}
-
-$('exportFull').addEventListener('click', () => exportProof('full'));
 $('video').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL(`src/pages/video.html?id=${id}`) }));
-let cardHash = '';
-$('share').addEventListener('click', async () => {
-  $('share').disabled = true;
-  $('share').textContent = 'Signing\u2026';
-  const r = await chrome.runtime.sendMessage({ type: 'sign', proofId: id, level: 'summary' });
-  $('share').disabled = false;
-  $('share').textContent = 'Share summary card';
-  if (!r?.ok) return alert('Could not sign the card: ' + (r?.reason || 'unknown error'));
-  const link = await encodeCard(r.proof);
-  cardHash = link.slice(link.indexOf('#'));
-  $('link').value = link;
-  $('sharebox').hidden = false;
-  $('shareNote').textContent = `${Math.round(link.length / 100) / 10} KB link. It holds everything a reader needs to check the card.`;
-  load();
-});
-$('copy').addEventListener('click', async () => {
-  await navigator.clipboard.writeText($('link').value);
-  $('copy').textContent = 'Copied';
-  setTimeout(() => ($('copy').textContent = 'Copy link'), 1500);
-});
-$('preview').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/card.html') + cardHash }));
 $('delete').addEventListener('click', async () => {
-  if (!confirm('Delete this record from this device? Exported proofs keep working.')) return;
+  if (!confirm('Delete this record from this device? This cannot be undone.')) return;
   await chrome.runtime.sendMessage({ type: 'remove', proofId: id });
   window.close();
 });

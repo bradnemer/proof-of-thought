@@ -1,10 +1,5 @@
-// Test pages: an editor and the card page, served from localhost, and a fake
-// AI chat that the test shows in place of a real chat site.
+// Test pages: an editor served from localhost, and a fake AI chat that the test shows in place of a real chat site.
 import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const repo = new URL('../../../', import.meta.url).pathname;
 
 const editor = `<!doctype html><title>Test essay</title>
 <h1>Essay</h1><textarea id="essay" style="width:600px;height:300px"></textarea>`;
@@ -30,15 +25,6 @@ document.getElementById('send').onclick = () => {
 
 export function serve() {
   const server = http.createServer((req, res) => {
-    // The repository's static card page, as GitHub Pages would serve it.
-    const file = req.url.split('#')[0].split('?')[0];
-    if (/^\/(card|extension)\//.test(file) && !file.includes('..')) {
-      const full = path.join(repo, file.endsWith('/') ? file + 'index.html' : file);
-      const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(full)] || 'application/octet-stream';
-      if (!fs.existsSync(full)) return res.writeHead(404).end();
-      res.setHeader('content-type', type);
-      return res.end(fs.readFileSync(full));
-    }
     res.setHeader('content-type', 'text/html');
     res.end(editor);
   });

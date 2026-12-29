@@ -1,4 +1,4 @@
-// The replay video's model: the text as it stood at any moment, with each
+// The time-lapse video's model: the text as it stood at any moment, with each
 // character's category. Rebuilt from the event record, never from a screen
 // recording.
 

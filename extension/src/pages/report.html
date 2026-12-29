@@ -21,20 +21,9 @@
       <h2>How it was written</h2>
       <p class="lead" id="story"></p>
       <div class="actions">
-        <button class="btn primary" id="share">Share summary card</button>
-        <button class="btn light" id="exportFull">Export full proof file</button>
-        <button class="btn light" id="video">Make replay video</button>
+        <button class="btn primary" id="video">Make time-lapse video</button>
       </div>
-      <div class="sharebox" id="sharebox" hidden>
-        <label for="link">Card link</label>
-        <input id="link" readonly>
-        <div class="actions">
-          <button class="btn primary" id="copy">Copy link</button>
-          <button class="btn light" id="preview">Preview card</button>
-        </div>
-        <p class="small" id="shareNote"></p>
-      </div>
-      <p class="small">The card link holds the figures, your title and a fingerprint of the text, never the text itself. It is checked in the reader's browser; no server stores it. The full proof file also holds your text, every edit and your AI chats, so a reader can recompute the figures.</p>
+      <p class="small">This report stays on this computer. A time-lapse video is the only thing you can share. It shows your whole text being written, and marks where AI chats happened without showing what was said.</p>
       <p class="small" id="recording" hidden><span class="dot"></span> Still recording. This page updates as you write.</p>
     </div>
   </div>
@@ -61,10 +50,10 @@
 <section class="band">
   <div class="wrap">
     <h2>AI chats</h2>
-    <p class="lead" id="ledgerLead">Each chat is counted by what it was for. Check the purpose: until you confirm it, the scores use a keyword guess.</p>
+    <p class="lead">Each chat counts by what it was for. Change the purpose if it is wrong, or remove a chat that has nothing to do with this document.</p>
     <p class="small" id="nanoState"></p>
     <div class="scroll"><table id="ledger">
-      <thead><tr><th>When</th><th>Prompt</th><th>Purpose</th><th>In the text</th></tr></thead>
+      <thead><tr><th>When</th><th>Prompt</th><th>Purpose</th><th>In the text</th><th><span class="vh">Remove</span></th></tr></thead>
       <tbody></tbody>
     </table></div>
   </div>
@@ -81,9 +70,8 @@
 <section class="band integ">
   <div class="wrap">
     <div>
-      <h2>Is the record intact?</h2>
-      <p class="lead">Every event is hashed into the one before it, so changing or removing one breaks the chain. Exported proofs are signed with a key kept on this device.</p>
-      <div class="hash" id="head"></div>
+      <h2>How complete is the record?</h2>
+      <p class="lead">What was seen while you wrote, and what was not. Gaps are shown here and in the video.</p>
     </div>
     <ul class="checks" id="checks"></ul>
   </div>

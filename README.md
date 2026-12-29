@@ -10,66 +10,55 @@ A browser extension that records how a piece of writing was made, including typi
 
 - `PLAN.md` is the product and technical plan.
 
-- `SERVER.md` is the design for an optional server (short links, withdrawing cards, assignment links), with public blockchain options and other ways to prove without a server.
+- `SERVER.md` is a shelved design for a server that hosted summary cards. The extension no longer has cards, so nothing here is planned.
 
 - `extension/` is a working prototype of the Chrome extension. See below.
-
-- `card/index.html` is the public summary card page. It is a static page that uses the extension's own card code, so it can be hosted as plain files.
 
 ## Try the prototype
 
 1. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension` folder.
 3. Open a page with a text box, click into the text, then click the extension icon and press **Start recording**.
-4. Write. Use ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek in another tab as you normally would.
-5. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and integrity checks.
-6. Click **Share summary card** in the report and copy the link. Anyone can open it; no extension is needed. To send everything instead, use **Export full proof file**, which a reader checks with **Check someone's proof**.
+4. Write. Use ChatGPT, Claude, Gemini, Copilot, Perplexity or DeepSeek in another tab as you normally would. A small panel asks whether to record the chats in that tab; choose **Record** or **Not now**.
+5. Click **Open report** in the extension menu. The report shows the breakdown, the text coloured by origin, a timeline, your AI chats, writing signals and how complete the record is.
+6. Click **Make time-lapse video** in the report, then download the video.
 
-There is no server of our own, and the extension makes no outside connections: its security policy blocks them. The writing and the record stay in the browser until the writer shares something.
-
-### Hosting the card page
-
-Summary card links point to `https://bradnemer.github.io/proof-of-thought/card/`. To make them open, turn on GitHub Pages for this repository: **Settings → Pages → Deploy from a branch → `main`, `/ (root)`**. The page only serves files. The card itself is inside the link, after the `#`, which browsers do not send to the website. Until Pages is on, **Preview card** in the report opens the same page inside the extension.
+The extension does three things: it records a writing session, analyzes it on your computer, and makes a time-lapse video. It has no server and makes no outside connections: its security policy blocks them. Everything stays in the browser until you download a video and share it yourself.
 
 ### What the prototype does
 
 - Records every edit in plain text boxes and most rich text editors, with its kind: typed, deleted, pasted, dropped, spelling replacement, undo. Changes made by scripts, or made while nothing was recording, are marked as unobserved.
-- Records prompts, replies and copies on the AI chat sites above.
+- Records prompts, replies and copies on the AI chat sites above, only in tabs where you said yes, and only into the document you are writing. The extension menu can switch a tab to another document. Recording in the tab stops when you stop the document's recording, and pauses when you have not written for 30 minutes.
+- Lets you remove any AI chat from the record for good. The report and the video then say that a chat was removed.
 - Classifies every character with fixed rules: pasted AI text is AI-generated; the writer's own sentences that reuse an AI reply's ideas are AI-inspired; edits soon after a spelling, fact-check or review chat are counted as those.
-- Uses Chrome's built-in Gemini Nano, where available, to suggest what each chat was for. The scores change only when the writer confirms a purpose.
-- Hash-chains every event, fingerprints the live text every 30 seconds, and signs exported proofs with a key made on the device. A checker replays a full proof and recomputes the figures.
-- Shows the date a proof was signed, by the writer's own clock, and says plainly that no outside service confirms it.
-- Makes a replay video to post publicly, for example on YouTube. The video shows the text being written, coloured by origin, with markers where AI chats happened. It ends with the summary and a QR code that opens the signed card. YouTube's publish date then gives a public date that the writer cannot change. The video shows the whole text, so it is only for writing that will be published anyway. AI prompts and replies are never shown.
-- Packs a signed summary card into a link of about a kilobyte. The card page checks the signature in the reader's browser, and the reader can paste the text to check it is the version the card covers.
+- Uses Chrome's built-in model, Gemini Nano, where available, to work out what each chat was for. It runs on your computer. Keywords are used where it is not available, and you can change any answer. The percentages come from the fixed rules above, using those purposes.
+- Fingerprints the live text every 30 seconds, and checks that replaying the edits gives the same text.
+- Makes a time-lapse video to post or send. It shows the text being written, coloured by origin, with markers where AI chats happened, and ends with the summary. It shows the whole text, so it is only for writing you are happy to share. AI prompts and replies are never shown.
 
 ### Prototype limits
 
-- **Dates are not independently confirmed.** Version 0.1 sent a fingerprint of the record to DigiCert and to OpenTimestamps (Bitcoin). Version 0.2 removed both, because they revealed the writer's internet address and writing times. Without them, a determined writer could make up a record and its dates. Cards from version 0.1 still open and their signatures still check out, but their timestamps are no longer checked.
-- **A card cannot be withdrawn** once its link is shared.
+- **A video cannot be checked.** It is something to watch, not a certificate: the record behind it stays with the writer, and a determined writer could fake one. Versions 0.1 and 0.2 had signed proof files and summary cards; version 0.3 removed them.
+- **AI chats you decline are not noted.** Text pasted from one shows as pasted from elsewhere, and text typed from one shows as human written.
 - **Word overlap stands in for EmbeddingGemma.** AI-inspired scoring uses shared content words, so it misses paraphrases with new vocabulary.
 - **Google Docs is not supported.** It draws text on a canvas.
 - **Reply capture is generic.** A reply is the text that appears on the chat page after a prompt. Site-specific adapters would be more precise. Copy buttons on chat sites are not seen, but pasting their text is still matched against the reply.
-- **AI chats go into every document being recorded.** If a recording is left on, chats that have nothing to do with it are recorded too, and a full proof file includes them. Press Stop when you finish writing, and read a full proof file before you send it.
+- **Permission covers the whole tab.** Starting a new chat in a tab you said yes to records that chat too. The panel shows while it is recording; press **Stop** there first.
 - **One text box per page** is recorded.
-- **Replay videos are recorded in real time.** A video takes as long to make as it lasts: 30 seconds to under 2 minutes.
-- **The QR code has not been tried with a phone camera on a YouTube upload.** It is decoded in the tests at full resolution. It has about 9 pixels per module at 1080p, which should survive YouTube's compression, but this is unconfirmed.
+- **Videos are recorded in real time.** A video takes as long to make as it lasts: 30 seconds to under 2 minutes.
 
 ### Security
 
-- Web pages, and the recorder that runs inside them, cannot read the extension's storage. A page can add edits only to a record made on its own site, only the AI chat sites can add chats, and no page can list, sign, export or delete records.
-- The signing key is a non-extractable key in the extension's own database. It can sign, but cannot be read out. A key from version 0.1 is moved there the first time version 0.2 runs, and the readable copy is deleted.
-- The record keeps the site's name, not the full address of the page. Records made with version 0.1 still contain full addresses, because removing them would break the record.
-- Proof files and card links are treated as untrusted: figures must be plain numbers, and a link that unpacks to more than 256 KB is refused.
+- Web pages, and the recorder that runs inside them, cannot read the extension's storage. A page can add edits only to a record made on its own site, only an AI chat tab you said yes to can add chats, and no page can list, read or delete records.
+- Each session keeps the site's name, not the full address of the page. The document's own address is kept only to recognise the page when you come back.
+- The first run of version 0.3 deletes the signing key, signatures and full addresses that earlier versions stored.
 
 ### Tests
 
 ```bash
-cd extension && npm install && npm test
+cd extension && npm test
 ```
 
-`npm install` fetches one test-only package (`jsqr`, to read the QR code in the video); the extension itself has no dependencies to install.
-
-The end-to-end test loads the extension into Chromium with Playwright, records a session on a local test page with a fake AI chat, and checks the report and a signed proof:
+The end-to-end test loads the extension into Chromium with Playwright, records a session on a local test page with a fake AI chat, and checks permission, pausing, the report and the video:
 
 ```bash
 cd extension && node test/e2e/run.mjs

@@ -2,7 +2,7 @@
 //   h human written, s AI spell-checked, f AI fact-checked, r AI reviewed,
 //   i AI-inspired, g AI-generated, p pasted from a non-AI source,
 //   u unobserved (appeared while nothing was recording).
-// The rules are fixed so every device computes the same result.
+// The on-device model only says what each chat was for; these rules do the rest.
 
 import { keywordLabel } from './labels.js';
 import { pasteMatch, ideaOverlap } from './similarity.js';
@@ -17,8 +17,11 @@ export const RULES = {
   window: { spelling: 5 * MIN, fact: 10 * MIN, review: 20 * MIN, inspired: 60 * MIN },
 };
 
-export function collectChats(events, suggestions = {}) {
+// A purpose picked by the writer wins, then the on-device model's, then a
+// keyword guess.
+export function collectChats(events) {
   const chats = new Map();
+  let removed = 0;
   const copies = [];
   for (const ev of events) {
     if (ev.type === 'ai_prompt') {
@@ -28,29 +31,36 @@ export function collectChats(events, suggestions = {}) {
       c.reply = ev.text;
       c.replyT = ev.t;
     } else if (ev.type === 'ai_copy') {
+      if (![...chats.values()].some((c) => c.site === ev.site)) {
+        // Copied from a chat whose prompt was not recorded. List it, so the
+        // writer can see it is in the record and remove it.
+        const id = 'copy' + ev.t;
+        chats.set(id, { id, t: ev.t, site: ev.site, prompt: '', reply: ev.text, replyT: ev.t, label: 'drafting', labelSource: 'copy' });
+      }
       copies.push({ t: ev.t, site: ev.site, text: ev.text });
     } else if (ev.type === 'label' && chats.has(ev.id)) {
       const c = chats.get(ev.id);
+      const source = ev.by === 'model' ? 'model' : 'writer';
+      if (source === 'model' && c.labelSource === 'writer') continue;
       c.label = ev.label;
-      c.labelSource = 'writer';
-    }
+      c.labelSource = source;
+    } else if (ev.type === 'chat_removed') removed++;
   }
   for (const c of chats.values()) {
     if (c.label) continue;
-    const s = suggestions[c.id];
-    c.label = s ? s.label : keywordLabel(c.prompt);
-    c.labelSource = s ? s.source : 'keywords';
+    c.label = keywordLabel(c.prompt);
+    c.labelSource = 'keywords';
   }
   const list = [...chats.values()].sort((a, b) => a.t - b.t);
   for (const cp of copies) {
     const before = list.filter((c) => c.site === cp.site && c.t <= cp.t);
     cp.chatId = before.length ? before[before.length - 1].id : null;
   }
-  return { chats: list, copies };
+  return { chats: list, copies, removed };
 }
 
-export function classify(rep, events, suggestions = {}) {
-  const { chats, copies } = collectChats(events, suggestions);
+export function classify(rep, events) {
+  const { chats, copies, removed } = collectChats(events);
   const byId = new Map(chats.map((c) => [c.id, c]));
   const sources = [
     ...chats.filter((c) => c.reply).map((c) => ({ chatId: c.id, t: c.replyT, text: c.reply })),
@@ -157,5 +167,5 @@ export function classify(rep, events, suggestions = {}) {
   for (const c of chats) {
     c.pasted = rep.ops.filter((op, n) => opChat[n] === c.id && opNote[n] === 'pasted').reduce((s, op) => s + op.insLen, 0);
   }
-  return { cats, charChat, counts, total, chats, links };
+  return { cats, charChat, counts, total, chats, removed, links };
 }

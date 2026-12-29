@@ -4,8 +4,5 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js"
-  },
-  "devDependencies": {
-    "jsqr": "^1.4.0"
   }
 }

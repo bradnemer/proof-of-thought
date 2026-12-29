@@ -18,13 +18,24 @@ async function render() {
   $('dot').classList.toggle('on', !!recording);
   $('state').textContent = recording ? 'Recording this page' : here ? 'Paused on this page' : 'Not recording this page';
   $('detail').textContent = recording
-    ? 'Typing, deletions, pauses, pastes and your AI chats are being recorded on this device.'
+    ? 'Typing, deletions, pauses and pastes are being recorded on this computer. AI chat tabs ask before they are added.'
+    : s.ai ? 'This is an AI chat page. Its chats can be added to a document you are recording.'
     : /^https?:/.test(s.url || '') ? 'Click into the text you are writing, then press Start.' : 'Open the page you write on to record it.';
   const toggle = $('toggle');
   toggle.disabled = !/^https?:|^file:/.test(s.url || '');
   toggle.textContent = recording ? 'Stop recording' : here ? 'Resume recording' : 'Start recording';
   toggle.className = 'btn ' + (recording ? 'stop' : 'primary');
+  toggle.hidden = !!s.ai && !here;
   $('report').hidden = !here;
+  const docs = s.proofs.filter((p) => p.recording);
+  $('ai').hidden = !s.ai || !docs.length;
+  if (s.ai && docs.length) {
+    $('aiDoc').replaceChildren(new Option('Don\u2019t record', ''), ...docs.map((p) => new Option(p.title || p.host || 'Untitled', p.id)));
+    $('aiDoc').value = s.ai.proofId || '';
+    $('aiNote').textContent = s.ai.state === 'paused'
+      ? 'Paused: you haven\u2019t written for 30 minutes. Pick a document to start again.'
+      : 'Pauses when you haven\u2019t written for 30 minutes.';
+  }
   const list = $('list');
   list.replaceChildren();
   if (!s.proofs.length) {
@@ -54,6 +65,10 @@ $('toggle').addEventListener('click', async () => {
     $('msg').textContent = r.reason;
     $('msg').hidden = false;
   }
+  render();
+});
+$('aiDoc').addEventListener('change', async (e) => {
+  await ask({ type: 'aiSet', tabId: tab.id, proofId: e.target.value || null });
   render();
 });
 $('report').addEventListener('click', () => chrome.tabs.create({ url: reportUrl(here.id) }));

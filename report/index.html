@@ -200,11 +200,10 @@ footer{color:var(--soft);font-size:14px}
  <div class="wrap">
   <div>
    <h2>Can this record be trusted?</h2>
-   <p class="lead">The report is evidence, not proof. Here is what was captured, what was not, and how anyone can check the record has not been edited since.</p>
+   <p class="lead">The report is evidence, not proof. Here is what was captured, and what was not.</p>
    <div class="big">96%<small>of the final text has an unbroken keystroke trail</small></div>
    <div class="cov"><span style="width:96%;background:#4fc28a"></span><span style="width:4%;background:#f0b13a"></span></div>
    <p style="color:#b9c5ea;font-size:15px">The other 4% arrived while the extension was paused for 6 minutes on day 2. It is counted as human-written but flagged as unobserved.</p>
-   <div class="hash">record 18,904 events · chain head 7f3a…c91e<br>signed on device · key ptk-4Q2M-88</div>
   </div>
   <ul class="checks" id="checks"></ul>
  </div>
@@ -213,7 +212,7 @@ footer{color:var(--soft);font-size:14px}
 <section class="band">
  <div class="wrap">
   <h2>How a browser extension produces this report</h2>
-  <p class="lead">Five stages, all on the writer's own device. Only the summary leaves it, and only when the writer chooses to share it.</p>
+  <p class="lead">Five stages, all on the writer's own device. Nothing leaves it unless the writer makes a time-lapse video and shares it.</p>
   <div class="steps" id="steps"></div>
   <div class="limits" id="limits"></div>
  </div>
@@ -320,16 +319,15 @@ const G=[
  ['Median burst','38 chars','Characters typed between pauses. Copying from a second screen gives long, even bursts.',120,[20,55],[70,120],38],
  ['Out-of-order edits','143','Times the cursor jumped back to change earlier text. Linear transcription rarely does.',200,[80,200],[0,25],143],
  ['Paste events','3','Two from an AI chat (one kept), one quotation from a news site. All logged with source.',20,[0,6],[8,20],3],
- ['Typing rhythm match','0.91','Similarity of keystroke timing to the author’s own baseline from earlier signed documents.',1,[.8,1],[0,.55],.91]
+ ['Typing rhythm match','0.91','Similarity of keystroke timing to the author’s own baseline from earlier documents.',1,[.8,1],[0,.55],.91]
 ];
 document.getElementById('sig').innerHTML=G.map(([n,v,d,mx,a,b,pin])=>`<div class="sg"><h3>${n}</h3><div class="v">${v}</div><p>${d}</p><div class="scale" role="img" aria-label="${n}: composing range ${a[0]} to ${a[1]}, transcribing range ${b[0]} to ${b[1]}, this document ${pin}"><div class="rail"></div><div class="band1" style="left:${a[0]/mx*100}%;width:${(a[1]-a[0])/mx*100}%"></div><div class="band2" style="left:${b[0]/mx*100}%;width:${(b[1]-b[0])/mx*100}%"></div><div class="pin" style="left:${pin/mx*100}%"></div></div></div>`).join('');
 
 /* integrity */
 const ok='<svg viewBox="0 0 24 24" fill="none" stroke="#4fc28a" stroke-width="2.4"><path d="M4 12.5l5 5L20 6.5"/></svg>',warn='<svg viewBox="0 0 24 24" fill="none" stroke="#f0b13a" stroke-width="2.4"><path d="M12 4v10M12 18.5v.5"/></svg>';
 const CK=[
- [ok,'Record unaltered','Each event is hashed into the one before it. Changing one keystroke breaks every hash after it.'],
  [ok,'Final text matches the record','Replaying all 18,904 events reproduces the submitted text exactly.'],
- [ok,'All AI tools in the browser observed','Chat tabs, side panels and editor AI suggestions were monitored for the whole session.'],
+ [ok,'AI chats in the browser recorded','The writer agreed to record every AI chat tab they opened while writing.'],
  [warn,'6 minutes unobserved','Extension paused on day 2. Text added then is marked unobserved, not trusted.'],
  [warn,'Off-browser AI cannot be seen','A phone or second computer leaves no trace. Rhythm and revision signals are the only defence.']
 ];
@@ -338,17 +336,17 @@ document.getElementById('checks').innerHTML=CK.map(([i,b,s])=>`<li>${i}<div><b>$
 /* how */
 const ST=[
  ['Capture','A content script listens to beforeinput, input, selection, paste and undo events in the editor, stamping each with time and cursor position. Canvas editors such as Google Docs need their own adapter.'],
- ['Watch AI tools','The extension recognises AI chat sites, side panels and in-editor suggestions, and records prompts, replies and every copy from them, hashed so they can be matched later.'],
+ ['Watch AI tools','The extension recognises AI chat sites, side panels and in-editor suggestions, and asks before recording a tab. It then keeps prompts, replies and copies so they can be matched later.'],
  ['Track origin per character','Each inserted span carries an origin tag that survives later edits, like a CRDT. Pastes are matched against copied AI replies; typed text near an AI reply is scored for idea overlap with embeddings.'],
  ['Classify','Rules turn the history into the six categories: accepted fix = spell-check, verify prompt = fact-check, critique then rewrite = reviewed, overlap without copying = inspired, inserted AI text = generated.'],
- ['Seal and share','Events are hash-chained and signed with a device key. The writer shares only this summary and a verification code; raw keystrokes and prompts stay on their device.']
+ ['Make a time-lapse','The writer can turn the record into a short video of the text taking shape. AI chats appear only as markers; prompts and replies stay on their device.']
 ];
 document.getElementById('steps').innerHTML=ST.map(([h,p])=>`<div class="st"><h3>${h}</h3><p>${p}</p></div>`).join('');
 const LM=[
  ['Retyping beats keystroke capture.','Someone can type an AI draft by hand from another screen. Timing can be faked too, so pauses and revisions are evidence, not proof.'],
  ['“Inspired” is a judgement call.','Idea overlap is scored, not detected exactly. The report should show the AI reply and the text side by side so readers can judge.'],
  ['Coverage stops at the browser.','Desktop apps, phones and dictation are invisible unless the same capture runs there.'],
- ['Privacy cuts both ways.','Keystroke logs reveal a lot. Keep them on the device, share only aggregates, and let the writer see everything before they share.']
+ ['Privacy cuts both ways.','Keystroke logs reveal a lot. Keep them on the device, and let the writer see everything, and remove any AI chat, before they share.']
 ];
 document.getElementById('limits').innerHTML=LM.map(([b,t])=>`<p><b>${b}</b>${t}</p>`).join('');
 }
