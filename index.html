@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proof of Thought</title>
-<meta name="description" content="A free Chrome extension that works quietly while you write, shows which parts are your own, where AI helped and what AI wrote, and turns your writing process into a short time-lapse video.">
+<meta name="description" content="A free Chrome extension that works quietly while you write, shows which parts are your own, where AI helped and what AI wrote, and turns your writing process into a short time-lapse video. Private by design: everything stays on your computer.">
 <link rel="icon" href="extension/icons/48.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -154,6 +154,13 @@ ol.how{list-style:none;counter-reset:n;padding:0;margin:26px 0 0}
 ol.how li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
 ol.how li::before{content:counter(n);width:36px;height:36px;border-radius:50%;background:var(--hu);color:#fff;font:800 17px "Red Hat Display",sans-serif;display:grid;place-items:center}
 ol.how p{margin:0}
+.again{border-top:1px solid var(--line);padding:16px 0 0}
+.again summary{cursor:pointer;font-weight:700;color:var(--hu);padding:6px 0}
+:root .again :is(summary,a){color:light-dark(var(--hu),#8fa8ff)}
+.again summary:focus-visible{outline:3px solid var(--hu);outline-offset:3px;border-radius:4px}
+.again p{margin:10px 0}
+.again ol{margin:0;padding-left:24px}
+.again li{margin-bottom:8px}
 .aside{background:var(--zone);border-radius:16px;padding:24px}
 .aside h3{margin-top:20px}
 .aside h3:first-child{margin-top:0}
@@ -293,11 +300,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <section class="band dark" id="privacy">
  <div class="wrap">
   <h2>Your writing stays on your computer</h2>
-  <p class="lead">No account, no upload. Everything happens in your own browser, and you decide what to share.</p>
+  <p class="lead">No account, no upload. Everything happens in your own browser, and nothing is recorded until you say so.</p>
   <div class="leaves">
-   <div style="--c:#4fc28a"><h3>Stays private</h3><p>Your text, your typing and your AI chats never leave your computer.</p></div>
-   <div style="--c:var(--as)"><h3>You choose what to share</h3><p>The time-lapse video is the only thing there is to share. It shows your whole text, so you'll see a warning before you make one.</p></div>
-   <div style="--c:#7c9cf5"><h3>Nothing else goes out</h3><p>The extension makes no outside connections. Nothing is sent to us or anyone else, and nothing leaves unless you share it yourself.</p></div>
+   <div style="--c:#4fc28a"><h3>Only the sites you choose</h3><p>It starts with access to no website at all. You allow each one, and can remove it whenever you like.</p></div>
+   <div style="--c:var(--as)"><h3>Asks before recording AI chats</h3><p>Each AI chat tab needs its own yes. While it's recording, a small panel says so, with a Stop button. It pauses when you've stopped writing for a while.</p></div>
+   <div style="--c:#ff7aa8"><h3>Change your mind</h3><p>Remove any AI chat from your record, and it's deleted for good. Your report then says that one was removed.</p></div>
+   <div style="--c:#7c9cf5"><h3>Analyzed on your computer</h3><p>Your report is worked out by the extension itself, with help from the AI model built into Chrome. No online AI service is used.</p></div>
+   <div style="--c:#2bb0c4"><h3>Nothing goes out</h3><p>The extension is blocked from connecting to anything outside your browser. Your text, typing and AI chats aren't sent to us or anyone else.</p></div>
+   <div style="--c:#c4cdef"><h3>You choose what to share</h3><p>The time-lapse video is the only thing there is to share. It shows your whole text, so you'll see a warning before you make one.</p></div>
   </div>
  </div>
 </section>
@@ -315,6 +325,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <li><p><b>Pin it.</b> Click the puzzle-piece icon in Chrome's toolbar and pin Proof of Thought.</p></li>
     <li><p><b>Start writing.</b> Click into your text, then the Proof of Thought button, then Start recording. Chrome asks you to allow each new site.</p></li>
    </ol>
+   <details class="again" id="reinstall">
+    <summary>Had an earlier version? Start fresh</summary>
+    <p>This deletes everything the old version recorded, and it can't be undone. Make any time-lapse video you want to keep first.</p>
+    <ol>
+     <li>Open <code>chrome://extensions</code>, find Proof of Thought, and click <b>Remove</b>. Remove every copy if you see more than one.</li>
+     <li>Delete the old <code>proof-of-thought-main</code> folder and ZIP file from your computer.</li>
+     <li>Quit Chrome completely and open it again.</li>
+     <li>Download the new ZIP and follow the steps above. On <code>chrome://extensions</code>, it should say version 0.4.0 or later.</li>
+    </ol>
+    <p>Want to keep your records? <a href="https://github.com/bradnemer/proof-of-thought#update-and-keep-your-records">Update without removing it</a>.</p>
+   </details>
   </div>
  </div>
 </section>
