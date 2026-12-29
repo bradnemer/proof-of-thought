@@ -60,10 +60,12 @@ Nothing to learn. Install it once, press Start, and write the way you always do.
 
 <table>
   <tr>
-    <td width="25%" valign="top"><img src="images/step-1.svg" alt="" width="44" height="44"><br><b>Press Start</b><br>Click into the text you're writing, then the Proof of Thought button. It only runs on sites you allow.</td>
-    <td width="25%" valign="top"><img src="images/step-2.svg" alt="" width="44" height="44"><br><b>Write as usual</b><br>It works quietly in the background, across as many sessions as the piece takes. Turn on the AI sites you use, and it asks before recording a chat.</td>
-    <td width="25%" valign="top"><img src="images/step-3.svg" alt="" width="44" height="44"><br><b>See your report</b><br>Find out how much is yours, where AI helped, and what AI wrote.</td>
-    <td width="25%" valign="top"><img src="images/step-4.svg" alt="" width="44" height="44"><br><b>Share it</b><br>Make a time-lapse video of your process, ready to post or send.</td>
+    <td width="50%" valign="top"><img src="images/step-1.svg" alt="" width="44" height="44"><br><b>Press Start</b><br>Click into the text you're writing, then the Proof of Thought button. It only runs on sites you allow.</td>
+    <td width="50%" valign="top"><img src="images/step-2.svg" alt="" width="44" height="44"><br><b>Write as usual</b><br>It works quietly in the background, across as many sessions as the piece takes. Turn on the AI sites you use, and it asks before recording a chat.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="images/step-3.svg" alt="" width="44" height="44"><br><b>See your report</b><br>Find out how much is yours, where AI helped, and what AI wrote.</td>
+    <td width="50%" valign="top"><img src="images/step-4.svg" alt="" width="44" height="44"><br><b>Share it</b><br>Make a time-lapse video of your process, ready to post or send.</td>
   </tr>
 </table>
 
@@ -73,14 +75,16 @@ No account, no upload. Everything happens in your own browser, and nothing is re
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>Only the sites you choose</b><br>It starts with access to no website at all. You allow each one, and can remove it whenever you like.</td>
-    <td width="33%" valign="top"><b>Asks before recording AI chats</b><br>Each AI chat tab needs its own yes. While it's recording, a small panel says so, with a Stop button. It pauses when you've stopped writing for a while.</td>
-    <td width="33%" valign="top"><b>Change your mind</b><br>Remove any AI chat from your record, and it's deleted for good. Your report then says that one was removed.</td>
+    <td width="50%" valign="top"><b>Only the sites you choose</b><br>It starts with access to no website at all. You allow each one, and can remove it whenever you like.</td>
+    <td width="50%" valign="top"><b>Asks before recording AI chats</b><br>Each AI chat tab needs its own yes. While it's recording, a small panel says so, with a Stop button. It pauses when you've stopped writing for a while.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><b>Analyzed on your computer</b><br>Your report is worked out by the extension itself, with help from the AI model built into Chrome. No online AI service is used.</td>
-    <td width="33%" valign="top"><b>Nothing goes out</b><br>The extension is blocked from connecting to anything outside your browser. Your text, typing and AI chats aren't sent to us or anyone else.</td>
-    <td width="33%" valign="top"><b>You choose what to share</b><br>The time-lapse video is the only thing there is to share. It shows your whole text, so you'll see a warning before you make one.</td>
+    <td width="50%" valign="top"><b>Change your mind</b><br>Remove any AI chat from your record, and it's deleted for good. Your report then says that one was removed.</td>
+    <td width="50%" valign="top"><b>Analyzed on your computer</b><br>Your report is worked out by the extension itself, with help from the AI model built into Chrome. No online AI service is used.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Nothing goes out</b><br>The extension is blocked from connecting to anything outside your browser. Your text, typing and AI chats aren't sent to us or anyone else.</td>
+    <td width="50%" valign="top"><b>You choose what to share</b><br>The time-lapse video is the only thing there is to share. It shows your whole text, so you'll see a warning before you make one.</td>
   </tr>
 </table>
 
