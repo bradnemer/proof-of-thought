@@ -9,6 +9,7 @@ Proof of Thought is a browser extension that records how a piece of writing was 
 - **What the extension does:** three things only. It records the session, analyzes it with Chrome's on-device model, and makes a time-lapse video. There are no summary cards, proof files, links or signatures.
 - **What a reader sees:** the time-lapse video, if the writer shares it.
 - **Server:** none. The extension makes no outside connections.
+- **Site access:** none at first. The writer allows each writing site and AI chat site, and can take any away.
 - **AI chats:** recorded only in tabs where the writer says yes, into one document, and paused after 30 minutes without writing. The writer can remove any chat.
 
 ## What it measures
@@ -108,7 +109,7 @@ Other products working on the same question, to watch and compare against:
 
 ## Next steps
 
-Steps 1, 2, 3, 5 and 6 are built in the `extension/` prototype. EmbeddingGemma (step 4) is still to do. The README lists the prototype's limits.
+Steps 1, 2, 3, 5, 6 and 7 are built in the `extension/` prototype. EmbeddingGemma (step 4) is still to do. The README lists the prototype's limits.
 
 1. Extension skeleton: capture in plain text areas and content-editable editors, local event log.
 2. AI tool detection and paste matching.
@@ -116,4 +117,4 @@ Steps 1, 2, 3, 5 and 6 are built in the `extension/` prototype. EmbeddingGemma (
 4. EmbeddingGemma for AI-inspired scoring.
 5. Report generation from the real log, using `report/index.html` as the template.
 6. Time-lapse video.
-7. Access to chosen sites only, in place of every site.
+7. Access to chosen sites only, in place of every site. Chrome asks about each one.

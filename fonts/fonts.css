@@ -1,0 +1,5 @@
+/* Red Hat fonts, served from this site so that visitors' browsers contact
+   nobody else. SIL Open Font License 1.1, see LICENSE.txt. */
+@font-face{font-family:"Red Hat Display";src:url(red-hat-display.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Red Hat Text";src:url(red-hat-text.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Red Hat Mono";src:url(red-hat-mono.woff2) format("woff2");font-weight:300 700;font-display:swap}

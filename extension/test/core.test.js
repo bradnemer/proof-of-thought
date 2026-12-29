@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diff, apply } from '../src/core/diff.js';
+import '../src/content/diff.js'; // a plain script, as pages load it
 import { replay } from '../src/core/replay.js';
 import { classify, collectChats } from '../src/core/classify.js';
 import { signals } from '../src/core/signals.js';
@@ -9,6 +9,7 @@ import { keywordLabel } from '../src/core/labels.js';
 import { summarize } from '../src/core/summary.js';
 import { tabState, currentDoc, withoutChat, PAUSE_AFTER } from '../src/ai.js';
 
+const { diff, apply } = globalThis.potDiff;
 const T0 = Date.UTC(2026, 11, 20, 9, 0, 0);
 const sec = (s) => T0 + s * 1000;
 

@@ -6,9 +6,7 @@
 <title>Proof of Thought</title>
 <meta name="description" content="A free Chrome extension that works quietly while you write, shows which parts are your own, where AI helped and what AI wrote, and turns your writing process into a short time-lapse video.">
 <link rel="icon" href="extension/icons/48.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0f1730,#e8ecf8);--soft:light-dark(#4a5576,#a3aecb);
@@ -284,8 +282,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <h2>How it works</h2>
   <p class="lead">Nothing to learn. Install it once, press Start, and write the way you always do.</p>
   <ol class="steps">
-   <li style="--c:var(--hu)"><h3>Press Start</h3><p>Click into the text you're writing, then the Proof of Thought button.</p></li>
-   <li style="--c:var(--as)"><h3>Write as usual</h3><p>It works quietly in the background, across as many sessions as the piece takes. It asks before recording an AI chat.</p></li>
+   <li style="--c:var(--hu)"><h3>Press Start</h3><p>Click into the text you're writing, then the Proof of Thought button. It only runs on sites you allow.</p></li>
+   <li style="--c:var(--as)"><h3>Write as usual</h3><p>It works quietly in the background, across as many sessions as the piece takes. Turn on the AI sites you use, and it asks before recording a chat.</p></li>
    <li style="--c:var(--ai)"><h3>See your report</h3><p>Find out how much is yours, where AI helped, and what AI wrote.</p></li>
    <li style="--c:#2bb0c4"><h3>Share it</h3><p>Make a time-lapse video of your process, ready to post or send.</p></li>
   </ol>
@@ -315,7 +313,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <li><p><b>Open <code>chrome://extensions</code></b> in Chrome (type it in the address bar) and turn on <b>Developer mode</b>, top right.</p></li>
     <li><p><b>Click “Load unpacked”</b> and choose the <code>extension</code> folder inside <code>proof-of-thought-main</code>.</p></li>
     <li><p><b>Pin it.</b> Click the puzzle-piece icon in Chrome's toolbar and pin Proof of Thought.</p></li>
-    <li><p><b>Start writing.</b> Click into your text, then the Proof of Thought button, then Start recording.</p></li>
+    <li><p><b>Start writing.</b> Click into your text, then the Proof of Thought button, then Start recording. Chrome asks you to allow each new site.</p></li>
    </ol>
   </div>
  </div>

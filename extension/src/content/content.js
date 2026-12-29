@@ -1,4 +1,4 @@
-// Runs in every page. Two jobs:
+// Runs only on sites the writer has allowed. Two jobs:
 //  1. In a document being recorded, turn each change to the text box into an
 //     edit event { pos, del, ins, kind } and send batches to the service worker.
 //  2. On AI chat sites, ask the writer, then record prompts, replies and copies.
@@ -16,8 +16,7 @@
     }
   };
 
-  let diffMod = null;
-  const loadDiff = async () => diffMod || (diffMod = await import(chrome.runtime.getURL('src/core/diff.js')));
+  const { diff } = globalThis.potDiff;
 
   // ---------- editable elements ----------
 
@@ -99,7 +98,7 @@
     if (now === rec.last) return;
     let kind = rec.kind && Date.now() - rec.kindT < 1000 ? rec.kind : 'unobserved';
     if (source === 'poll') kind = 'unobserved';
-    const d = diffMod.diff(rec.last, now, caretOf(rec.el));
+    const d = diff(rec.last, now, caretOf(rec.el));
     if (kind === 'delete' && d.ins) kind = 'other';
     if (kind === 'typed' && !d.ins) kind = 'delete';
     push({ type: 'edit', t: Date.now(), pos: d.pos, del: d.del, ins: d.ins, kind });
@@ -110,7 +109,11 @@
     if (!rec || !rec.batch.length) return Promise.resolve();
     const events = rec.batch;
     rec.batch = [];
-    return send({ type: 'events', proofId: rec.proofId, events });
+    const { proofId } = rec;
+    return send({ type: 'events', proofId, events }).then((r) => {
+      // Refused: the recording was stopped, or access to this site was removed.
+      if (r?.ok === false && rec?.proofId === proofId) detach(false);
+    });
   }
 
   async function check() {
@@ -140,7 +143,6 @@
   });
 
   async function attach(proofId, el, lastText) {
-    await loadDiff();
     detach(false);
     rec = { proofId, el, last: lastText || '', batch: [], kind: null, kindT: 0, timers: [] };
     waiting = null;
@@ -236,7 +238,6 @@
   let composer = null;
   let lastPrompt = { text: '', t: 0 };
   let watching = null;
-  loadDiff();
 
   const aiSend = async (event) => {
     const r = await send({ type: 'ai', event });
@@ -269,7 +270,6 @@
       clearTimeout(cap);
       obs.disconnect();
       if (!aiOn) return;
-      const { diff } = await loadDiff();
       let reply = diff(before, root.innerText).ins;
       const echo = reply.indexOf(prompt);
       if (echo >= 0) reply = reply.slice(0, echo) + reply.slice(echo + prompt.length);

@@ -5,7 +5,8 @@ import { replay } from './core/replay.js';
 import { collectChats } from './core/classify.js';
 import { LABELS } from './core/labels.js';
 import { CHUNK, getProofs, getMeta, getEvents } from './store.js';
-import { AI_SITES, siteOf, fromExtension, pageSite, aiHost, cleanEdits, cleanAi } from './guard.js';
+import { siteOf, fromExtension, pageSite, aiHost, cleanEdits, cleanAi } from './guard.js';
+import { allowed, register, inject } from './sites.js';
 import { tabState, currentDoc, withoutChat } from './ai.js';
 
 const local = () => chrome.storage.local;
@@ -73,7 +74,11 @@ async function rewrite(meta, fn) {
 // Versions 0.1 and 0.2 signed proofs and recorded full page addresses. Remove
 // the key, the signing data and the addresses.
 async function upgrade() {
-  if ((await local().get('layout')).layout >= 3) return;
+  if ((await local().get('layout')).layout >= 4) return;
+  // Earlier versions ran on every site, and Chrome may carry that access over.
+  // Hand it back; the writer now allows sites one by one.
+  const { origins = [] } = await chrome.permissions.getAll();
+  if (origins.length) await chrome.permissions.remove({ origins }).catch(() => {});
   const proofs = await getProofs();
   for (const meta of Object.values(proofs)) {
     for (const k of ['head', 'stamps', 'anchors']) delete meta[k];
@@ -82,9 +87,47 @@ async function upgrade() {
   await local().set({ proofs });
   await local().remove('deviceKey');
   indexedDB.deleteDatabase('proof-of-thought');
-  await local().set({ layout: 3 });
+  await local().set({ layout: 4 });
 }
 serial(upgrade);
+
+// ---------- site access ----------
+
+// Match the recorder to the allowed sites, and stop documents on others.
+async function syncSites() {
+  await register();
+  const proofs = await getProofs();
+  const stopped = [];
+  for (const m of Object.values(proofs)) {
+    if (m.recording && !(await allowed(siteOf(m.docKey)))) {
+      m.recording = false;
+      stopped.push(m.id);
+    }
+  }
+  if (!stopped.length) return;
+  await local().set({ proofs });
+  await forget((e) => stopped.includes(e.proofId));
+}
+serial(syncSites);
+
+chrome.permissions.onAdded.addListener(async ({ origins = [] }) => {
+  if (!origins.length) return;
+  await serial(syncSites);
+  // AI chat tabs already open can ask straight away.
+  for (const t of await chrome.tabs.query({ url: origins })) if (aiHost(siteOf(t.url))) await inject(t.id);
+  // Chrome's question can close the menu before it hears the answer, so finish
+  // what the writer asked for here.
+  const { pending } = await chrome.storage.session.get('pending');
+  if (!pending || Date.now() - pending.t > 120000 || !(await allowed(pending.site))) return;
+  await chrome.storage.session.remove('pending');
+  await extensionHandlers.start({ tabId: pending.tabId });
+});
+
+chrome.permissions.onRemoved.addListener(async ({ origins = [] }) => {
+  if (!origins.length) return;
+  await serial(syncSites);
+  tellAiTabs();
+});
 
 async function findRecording(url) {
   const key = docKey(url);
@@ -102,16 +145,16 @@ async function editAi(fn) {
   await chrome.storage.session.set({ ai });
 }
 
-const aiState = async (tabId, site) => tabState((await getAi())[tabId], site, await getProofs(), Date.now());
+const aiState = async (tabId, site) => (await allowed(site)) ? tabState((await getAi())[tabId], site, await getProofs(), Date.now()) : { state: 'none' };
 
 async function choose(tabId, site, proofId) {
   await editAi((ai) => (ai[tabId] = { site, proofId, at: Date.now(), ids: [] }));
 }
 
-// Tell open AI chat tabs to ask again what they should do.
+// Tell AI chat tabs to ask again what they should do. Goes to every tab, as
+// tabs are not visible by address; only the recorder hears it.
 async function tellAiTabs() {
-  const tabs = await chrome.tabs.query({ url: AI_SITES.map((h) => `https://${h}/*`) });
-  for (const t of tabs) tabSend(t.id, { type: 'pot-ai' });
+  for (const t of await chrome.tabs.query({})) tabSend(t.id, { type: 'pot-ai' });
 }
 
 // Forget the answers that `match` picks out, and update the AI tabs.
@@ -205,6 +248,38 @@ const pageHandlers = {
   },
 };
 
+const starting = new Map(); // tab id -> the start under way
+
+async function startRecording(msg) {
+  const tab = await chrome.tabs.get(msg.tabId);
+  if (!(await allowed(siteOf(tab.url || '')))) return { ok: false, reason: 'Allow Proof of Thought on this site to record here.' };
+  await inject(msg.tabId);
+  const existing = Object.values(await getProofs()).find((m) => m.docKey === docKey(tab.url || ''));
+  const pick = await tabSend(msg.tabId, { type: 'pot-pick' });
+  if (!pick) return { ok: false, reason: 'This page has not loaded the recorder. Reload the page, then press Start.' };
+  if (!pick.ok) return { ok: false, reason: pick.reason };
+  let meta = existing;
+  if (!meta) {
+    let host = '';
+    try {
+      host = new URL(tab.url).hostname;
+    } catch {}
+    meta = { id: newId(), docKey: docKey(tab.url), host, title: tab.title || host, createdAt: Date.now(), updatedAt: Date.now(), count: 0 };
+  }
+  await serial(async () => {
+    if (existing) meta = (await getMeta(existing.id)) || meta;
+    meta.recording = true;
+    meta.editorKey = pick.editorKey;
+    meta.editedAt = Date.now();
+    await saveMeta(meta);
+    // A no was about the documents recorded then, so ask again.
+    await forget((e) => e.proofId === null);
+  });
+  const lastText = replay(await getEvents(meta.id)).text;
+  await tabSend(msg.tabId, { type: 'pot-start', proofId: meta.id, editorKey: pick.editorKey, lastText });
+  return { ok: true, proofId: meta.id };
+}
+
 // From the extension's own pages: menu, report and video.
 const extensionHandlers = {
   // `by: 'model'` marks a purpose picked by the on-device model.
@@ -228,13 +303,14 @@ const extensionHandlers = {
   },
 
   async status(msg) {
-    const tab = await chrome.tabs.get(msg.tabId);
-    const key = docKey(tab.url || '');
+    // The menu knows the tab's address; it is not visible here until allowed.
+    const url = String(msg.url || '');
+    const key = docKey(url);
     const proofs = Object.values(await getProofs()).sort((a, b) => b.updatedAt - a.updatedAt);
     const here = proofs.find((m) => m.docKey === key) || null;
-    const site = siteOf(tab.url || '');
-    const ai = aiHost(site) ? await serial(() => aiState(tab.id, site)) : null;
-    return { url: tab.url, here, proofs, ai };
+    const site = siteOf(url);
+    const ai = aiHost(site) ? { ...(await serial(() => aiState(msg.tabId, site))), allowed: await allowed(site) } : null;
+    return { here, proofs, ai };
   },
 
   // The writer picked a document, or none, for an AI chat tab in the menu.
@@ -249,32 +325,12 @@ const extensionHandlers = {
     });
   },
 
-  async start(msg) {
-    const tab = await chrome.tabs.get(msg.tabId);
-    const existing = Object.values(await getProofs()).find((m) => m.docKey === docKey(tab.url || ''));
-    const pick = await tabSend(msg.tabId, { type: 'pot-pick' });
-    if (!pick) return { ok: false, reason: 'This page has not loaded the recorder. Reload the page, then press Start.' };
-    if (!pick.ok) return { ok: false, reason: pick.reason };
-    let meta = existing;
-    if (!meta) {
-      let host = '';
-      try {
-        host = new URL(tab.url).hostname;
-      } catch {}
-      meta = { id: newId(), docKey: docKey(tab.url), host, title: tab.title || host, createdAt: Date.now(), updatedAt: Date.now(), count: 0 };
+  // Both the menu and the permission listener above may ask for the same start.
+  start(msg) {
+    if (!starting.has(msg.tabId)) {
+      starting.set(msg.tabId, startRecording(msg).finally(() => setTimeout(() => starting.delete(msg.tabId), 1500)));
     }
-    await serial(async () => {
-      if (existing) meta = (await getMeta(existing.id)) || meta;
-      meta.recording = true;
-      meta.editorKey = pick.editorKey;
-      meta.editedAt = Date.now();
-      await saveMeta(meta);
-      // A no was about the documents recorded then, so ask again.
-      await forget((e) => e.proofId === null);
-    });
-    const lastText = replay(await getEvents(meta.id)).text;
-    await tabSend(msg.tabId, { type: 'pot-start', proofId: meta.id, editorKey: pick.editorKey, lastText });
-    return { ok: true, proofId: meta.id };
+    return starting.get(msg.tabId);
   },
 
   async stop(msg) {
