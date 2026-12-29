@@ -96,4 +96,4 @@ Proof of Thought is free and works in Chrome on a computer. The [Support page](h
 
 **For developers:** [how the prototype works, its limits, security and tests](DEVELOPMENT.md) · [product and technical plan](PLAN.md)
 
-©2027 Proof of Thought, a social art project
+©2027 Proof of Thought, a social art project by [Brad Nemer](https://linkedin.com/in/bradnemer)
