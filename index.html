@@ -143,6 +143,17 @@ ol.steps li{counter-increment:n;border-top:6px solid var(--c);padding-top:16px}
 ol.steps li::before{content:counter(n);display:block;font:900 40px/1 "Red Hat Display",sans-serif;color:var(--c);margin-bottom:10px}
 ol.steps p{color:var(--soft);font-size:16px;margin:0}
 
+/* ---------- sample report popup ---------- */
+#sample-report{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--band);color:#fff}
+#sample-report[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#sample-report::backdrop{background:var(--deep)}
+html:has(#sample-report[open]){overflow:hidden}
+.rbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px max(5vw,16px,env(safe-area-inset-right,0px)) 10px max(5vw,16px,env(safe-area-inset-left,0px))}
+.rbar h2{font-size:20px;margin:0}
+.rbar button{font:700 16px "Red Hat Text",sans-serif;background:none;min-height:44px;cursor:pointer}
+.rbar button:hover{background:#ffffff1a}
+#sample-report iframe{width:100%;height:100%;border:0;background:var(--bg)}
+
 /* ---------- privacy ---------- */
 .leaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:30px}
 .leaves>div{background:#ffffff0d;border-radius:16px;padding:24px}
@@ -184,7 +195,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <h1>Credit for your creative process</h1>
     <p class="lead">AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.</p>
     <p class="lead">Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.</p>
-    <div class="ctas"><a class="btn primary" href="#install">Try it now</a><a class="btn" href="report/">View sample report</a></div>
+    <div class="ctas"><a class="btn primary" href="#install">Try it now</a></div>
    </div>
    <div>
     <div class="stage">
@@ -258,7 +269,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <p class="lead">Your report shows your text coloured by who wrote it, with a short note on how each paragraph came together. Pick a colour to see just that part.</p>
   <div class="chips" id="chips" role="group" aria-label="Show one kind of text"></div>
   <div class="doc" id="doc"><div class="doctitle">The quiet collapse of the local paper</div></div>
-  <p class="sample">Made-up essay. <a href="report/">Open the full sample report</a>.</p>
+  <p class="sample">Made-up essay</p>
+  <a class="btn blue" id="openReport" href="report/index.html" aria-haspopup="dialog">View sample report</a>
  </div>
 </section>
 
@@ -329,6 +341,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </section>
 </main>
 
+<dialog id="sample-report" aria-labelledby="rtitle">
+ <div class="rbar"><h2 id="rtitle">Sample report</h2><button class="btn" type="button" id="closeReport">Close</button></div>
+</dialog>
+
 <footer class="band">
  <div class="wrap"><span>©2027 Proof of Thought, a social art project</span><span><a href="https://github.com/bradnemer/proof-of-thought">Source code on GitHub</a></span></div>
 </footer>
@@ -342,6 +358,44 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   const stick = () => bar.classList.toggle('stuck', scrollY > 4);
   addEventListener('scroll', stick, { passive: true });
   stick();
+}
+{
+  // The sample report opens over the page. The browser's Back button closes it too,
+  // and without JavaScript the link simply opens the report.
+  const box = document.getElementById('sample-report');
+  const HASH = '#sample-report';
+  let pushed = false;
+  const show = () => {
+    if (!box.querySelector('iframe')) {
+      const f = document.createElement('iframe');
+      f.title = 'Sample report';
+      f.src = 'report/index.html';
+      f.addEventListener('load', () => {
+        try { f.contentWindow.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); } catch {}
+      });
+      box.append(f);
+    }
+    if (!box.open) box.showModal();
+  };
+  const close = () => {
+    if (!box.open) return;
+    if (pushed) return history.back();
+    history.replaceState(null, '', location.pathname + location.search);
+    box.close();
+  };
+  document.getElementById('openReport').addEventListener('click', (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    history.pushState(null, '', HASH);
+    pushed = true;
+    show();
+  });
+  document.getElementById('closeReport').addEventListener('click', close);
+  box.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  addEventListener('popstate', () => {
+    if (location.hash === HASH) { pushed = true; show(); } else { pushed = false; if (box.open) box.close(); }
+  });
+  if (location.hash === HASH) show();
 }
 {
   // Three groups for the homepage; the report itself breaks AI help down further.

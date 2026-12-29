@@ -17,7 +17,7 @@ It does three things: records a writing session, analyzes it on your computer, a
 
 ## Contents
 
-- `report/index.html` is a design mock-up of the summary report. It is one self-contained page that uses sample data. Open it in a browser to view it.
+- `report/index.html` is a design mock-up of the summary report. It uses sample data. The homepage shows it in a full-screen popup.
 
 - `support/index.html` is the Support page: how to install, update and uninstall.
 
