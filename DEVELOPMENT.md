@@ -1,6 +1,6 @@
 # Proof of Thought: developer notes
 
-For what it does and why, see the [README](README.md) or the [homepage](https://bradnemer.github.io/proof-of-thought/).
+For what it does and why, see the [README](README.md) or the [homepage](https://designsuperteam.github.io/proof-of-thought/).
 
 A browser extension that records how a piece of writing was made, including typing, deletions, pauses, rewrites and use of AI tools. It turns that record into a "Proof of Thought" summary of what share of the text is human-written and what share is AI-generated, AI-inspired, AI-reviewed, AI fact-checked or AI spell-checked.
 
@@ -43,7 +43,7 @@ It does three things: records a writing session, analyzes it on your computer, a
 
 ## Install, update and uninstall
 
-The [Support page](https://bradnemer.github.io/proof-of-thought/support/) has the steps to install, update while keeping your records, uninstall completely, and start fresh from an earlier version.
+The [Support page](https://designsuperteam.github.io/proof-of-thought/support/) has the steps to install, update while keeping your records, uninstall completely, and start fresh from an earlier version.
 
 Two things to know:
 

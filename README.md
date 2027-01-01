@@ -1,10 +1,10 @@
-<a href="https://bradnemer.github.io/proof-of-thought/"><img src="images/banner.png" alt="Proof of Thought: Credit for your creative process. Free for Chrome, early access." width="100%"></a>
+<a href="https://designsuperteam.github.io/proof-of-thought/"><img src="images/banner.png" alt="Proof of Thought: Credit for your creative process. Free for Chrome, early access." width="100%"></a>
 
 AI is an amazing tool, but its prevalence has generated more than a seed of doubt as to whether an actual person wrote what we’re being asked to read.
 
 Proof of Thought is a private browser extension that highlights the role AI played — or did not play — in advising, editing, or generating each piece of text.
 
-<a href="https://bradnemer.github.io/proof-of-thought/support/#install"><img src="images/try-it-now.png" alt="Try it now" height="49"></a> &nbsp;<a href="https://bradnemer.github.io/proof-of-thought/#sample-report"><img src="images/view-sample-report.png" alt="View sample report" height="49"></a>
+<a href="https://designsuperteam.github.io/proof-of-thought/support/#install"><img src="images/try-it-now.png" alt="Try it now" height="49"></a> &nbsp;<a href="https://designsuperteam.github.io/proof-of-thought/#sample-report"><img src="images/view-sample-report.png" alt="View sample report" height="49"></a>
 
 <img src="images/time-lapse.gif" alt="A time-lapse video of an essay being written, coloured by who wrote it, with the share of human, AI-assisted and AI-generated text and a list of AI chats beside it" width="100%">
 
@@ -44,7 +44,7 @@ Your report shows your text coloured by who wrote it, with a short note on how e
   <img src="images/report-light.png" alt="Part of a report: three paragraphs of an essay with the AI-assisted and AI-generated sentences highlighted, and a note beside each on how it was written" width="100%">
 </picture>
 
-<sub>Made-up essay. <a href="https://bradnemer.github.io/proof-of-thought/#sample-report">View the full sample report</a>.</sub>
+<sub>Made-up essay. <a href="https://designsuperteam.github.io/proof-of-thought/#sample-report">View the full sample report</a>.</sub>
 
 ## Your writing process, start to finish
 
@@ -90,7 +90,7 @@ No account, no upload. Everything happens in your own browser, and nothing is re
 
 ## Try it
 
-Proof of Thought is free and works in Chrome on a computer. The [Support page](https://bradnemer.github.io/proof-of-thought/support/) shows how to [install](https://bradnemer.github.io/proof-of-thought/support/#install), [update](https://bradnemer.github.io/proof-of-thought/support/#update) or [uninstall](https://bradnemer.github.io/proof-of-thought/support/#uninstall) it, step by step.
+Proof of Thought is free and works in Chrome on a computer. The [Support page](https://designsuperteam.github.io/proof-of-thought/support/) shows how to [install](https://designsuperteam.github.io/proof-of-thought/support/#install), [update](https://designsuperteam.github.io/proof-of-thought/support/#update) or [uninstall](https://designsuperteam.github.io/proof-of-thought/support/#uninstall) it, step by step.
 
 ---
 
