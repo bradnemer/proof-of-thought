@@ -79,12 +79,12 @@ export function timeline(rep) {
   return { pts, sessionStarts, end: clock };
 }
 
-// Where on the active-time clock a wall-clock moment falls.
+// Where on the active-time clock a wall-clock moment falls: never past the edit
+// that follows it, as breaks between sessions take no time on this clock.
 export function clockAt(tl, t) {
-  let best = null;
-  for (const p of tl.pts) {
-    if (p.t <= t) best = p;
-    else break;
-  }
-  return best ? best.at + Math.min(Math.max(0, t - best.t), IDLE) : 0;
+  const n = tl.pts.findIndex((p) => p.t > t);
+  const before = tl.pts[n < 0 ? tl.pts.length - 1 : n - 1];
+  if (!before) return 0;
+  const at = before.at + Math.min(t - before.t, IDLE);
+  return n < 0 ? at : Math.min(at, tl.pts[n].at);
 }

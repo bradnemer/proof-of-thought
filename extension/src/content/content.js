@@ -180,7 +180,7 @@
 
   function pick() {
     if (location.hostname === 'docs.google.com') {
-      return { ok: false, reason: 'Google Docs draws its text on a canvas, which this prototype cannot read yet.' };
+      return { ok: false, reason: 'Google Docs draws its text on a canvas, which Proof of Thought cannot read yet.' };
     }
     const candidates = allEditables();
     let el = editableRoot(document.activeElement) || (lastFocused?.isConnected ? lastFocused : null);

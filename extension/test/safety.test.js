@@ -56,7 +56,7 @@ test('site patterns, and AI sites listed apart from writing sites', () => {
 });
 
 test('the homepage and sample report load nothing from other sites', () => {
-  for (const f of ['../../index.html', '../../report/index.html', '../../support/index.html', '../../fonts/fonts.css']) {
+  for (const f of ['../../index.html', '../../report/index.html', '../../support/index.html', '../../privacy/index.html', '../../fonts/fonts.css']) {
     const src = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /<(link|script|img|iframe)[^>]*(href|src)="(https?:)?\/\/|url\(["']?(https?:)?\/\/|@import/);
   }
@@ -67,7 +67,15 @@ test('the Support page shares the homepage menu, and all its pictures exist', ()
   const menu = (html) => [...html.match(/<nav [^]*?<\/nav>/)[0].matchAll(/<a[^>]*>([^<]+)</g)].map((m) => m[1]);
   const support = read('support/index.html');
   assert.deepEqual(menu(support), menu(read('index.html')));
+  assert.deepEqual(menu(read('privacy/index.html')), menu(support));
   const pics = [...support.matchAll(/<img src="(img\/[^"]+)"/g)].map((m) => m[1]);
   assert.ok(pics.length);
   for (const p of pics) assert.ok(fs.existsSync(new URL('../../support/' + p, import.meta.url)), p);
+});
+
+test('the store file is ready: plain name, short description, and the version the Support page names', () => {
+  const m = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  assert.equal(m.name, 'Proof of Thought');
+  assert.ok(m.description.length <= 132);
+  assert.ok(fs.readFileSync(new URL('../../support/index.html', import.meta.url), 'utf8').includes(`The current version is ${m.version}.`));
 });
