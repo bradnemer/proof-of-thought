@@ -23,6 +23,10 @@ It does three things: records a writing session, analyzes it on your computer, a
 
 - `support/index.html` is the Support page: how to install, update and uninstall.
 
+- `privacy/index.html` is the privacy policy, which the Chrome Web Store links to. Change it whenever the extension records, keeps or shares anything new.
+
+- `store/` holds the text and pictures for the Chrome Web Store. `cd extension && npm run zip` makes the file to upload.
+
 - `PLAN.md` is the product and technical plan.
 
 - `SERVER.md` is a shelved design for a server that hosted summary cards. The extension no longer has cards, so nothing here is planned.

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy | Proof of Thought</title>
+<meta name="description" content="What the Proof of Thought Chrome extension records, where it is kept, and how to delete it.">
+<link rel="icon" href="../extension/icons/48.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0f1730,#e8ecf8);--soft:light-dark(#4a5576,#a3aecb);
+--line:light-dark(#dde3f0,#22305a);--panel:light-dark(#ffffff,#0e1a3d);--zone:light-dark(#f3f5fb,#0b1532);
+--band:#0b1f4b;--deep:#071537;
+--hu:#2f55d4;--as:#e9a92a;--ai:#e0115f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:var(--tb,72px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,6vw,68px);font-weight:900;max-width:13ch;letter-spacing:-.01em}
+h2{font-size:clamp(30px,3.8vw,46px);font-weight:800;margin-bottom:14px;max-width:22ch}
+h3{font-size:20px;font-weight:700;line-height:1.25;margin-bottom:6px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--hu)}
+.band{padding-block:clamp(48px,7vw,104px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+.lead{font-size:19px;color:var(--soft);max-width:62ch}
+.zone{background:var(--zone)}
+code{font:15px ui-monospace,Menlo,monospace;background:var(--zone);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+a:focus-visible,button:focus-visible{outline:3px solid #7c9cf5;outline-offset:3px}
+
+.topbar{position:sticky;top:0;z-index:20;padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 14px max(5vw,16px,env(safe-area-inset-left,0px));transition:background-color .2s,box-shadow .2s}
+.topbar.stuck{background:#0b1f4bf0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 30px -18px #000c}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px "Red Hat Display",sans-serif;color:#fff;text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:8px}
+.nav nav{display:flex;gap:2px;flex-wrap:wrap}
+.nav nav a{color:#dfe5fb;text-decoration:none;font-weight:500;padding:10px 12px;border-radius:20px;min-height:44px;display:inline-flex;align-items:center}
+.nav nav a:hover{background:#ffffff1a}
+@media(max-width:560px){.nav nav{gap:0;margin-left:-7px}.nav nav a{padding:10px 7px;font-size:16px}}
+.nav nav a[aria-current]{background:#ffffff1a;color:#fff}
+.head{margin-top:calc(-1 * var(--tb,72px));background:radial-gradient(120% 90% at 85% 10%,#1a3a8a 0%,var(--band) 55%,var(--deep) 100%);color:#fff;padding-block:calc(var(--tb,72px) + clamp(24px,4vw,48px)) clamp(32px,5vw,64px)}
+.head h1{font-size:clamp(36px,5vw,56px);max-width:none}
+.head .lead{color:#c4cdef;margin-top:16px}
+section.band{padding-block:clamp(40px,5vw,72px)}
+section .wrap,.head .wrap{max-width:1200px}
+section p a,section li a,footer a{color:light-dark(var(--hu),#8fa8ff)}
+.zone code{background:light-dark(#e4e9f6,#16224a)}
+footer{font-size:15px;color:var(--soft)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.policy{max-width:760px}
+.policy h2{font-size:clamp(25px,3vw,32px);margin:44px 0 12px;max-width:none;line-height:1.15}
+.policy ul{margin:0 0 14px;padding-left:22px;max-width:68ch}
+.policy li{margin-bottom:8px}
+.sum{background:var(--zone);border-radius:16px;padding:24px 26px}
+.sum p:last-child{margin:0}
+.policy .sum h2{margin-top:0}
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar">
+ <div class="nav">
+  <a class="brand" href="../"><img src="../extension/icons/48.png" alt="">Proof of Thought</a>
+  <nav aria-label="Sections"><a href="../#problem">Why</a><a href="../#report">What</a><a href="../#how">How</a><a href="../#privacy">Privacy</a><a href="../support/#install">Try it</a><a href="../support/">Support</a></nav>
+ </div>
+</div>
+<header class="band head">
+ <div class="wrap">
+  <h1>Privacy policy</h1>
+  <p class="lead">For the Proof of Thought Chrome extension and this website. Last updated January 1, 2027.</p>
+ </div>
+</header>
+
+<main>
+<section class="band">
+ <div class="wrap"><div class="policy">
+  <div class="sum">
+   <h2>In short</h2>
+   <p>Proof of Thought records how you write, on your own computer, when you ask it to. Nothing it records is sent to us or to anyone else. There is no account, no server, no advertising and no tracking.</p>
+  </div>
+
+  <h2>What it records</h2>
+  <p>Nothing, until you allow a website and press <b>Start recording</b>. It then keeps, for that document:</p>
+  <ul>
+   <li><b>Your writing:</b> the text in the one text box you chose, and each change to it: what was typed, deleted or pasted, and when. Every 30 seconds it also keeps a fingerprint of the text, to check the record is complete.</li>
+   <li><b>The page:</b> its title, the name of the website and the page's address. The address is how the extension recognises your document when you come back to it.</li>
+   <li><b>AI chats, if you say yes in that tab:</b> what you asked, what the AI replied, any text of 20 characters or more that you copied from it, and what the chat was for. Each AI chat tab asks separately, and recording pauses after 30 minutes without writing.</li>
+   <li><b>Your settings:</b> which websites you allowed, and whether to use Chrome's built-in AI model.</li>
+  </ul>
+  <p>It doesn't record other text boxes on the page, password boxes, your browsing history or websites you haven't allowed. If you write passwords, health or money details in a document you are recording, they become part of the record, like any other text.</p>
+
+  <h2>Where it is kept</h2>
+  <p>In Chrome's storage for the extension, on your computer. It isn't copied to your Google account or to your other devices. The extension doesn't lock or encrypt it, so someone who can use your computer account could read it.</p>
+
+  <h2>How it is used</h2>
+  <p>Only to make your report and your time-lapse video, both on your computer. If Chrome's built-in AI model, Gemini Nano, is already on your computer, the extension uses it to work out what each AI chat was for. That also happens on your computer. You can turn it off in the extension's menu.</p>
+
+  <h2>What is shared</h2>
+  <p>We share nothing, because we receive nothing. The extension's own security rules block it from connecting to anything outside your browser.</p>
+  <p>You can choose to make a time-lapse video and share it yourself. It shows your whole text being written, and when you used AI chats. It doesn't show what you asked or what the AI said.</p>
+
+  <h2>Our promises</h2>
+  <ul>
+   <li>We don't sell your data or pass it to anyone.</li>
+   <li>We don't use it for advertising, or to decide whether someone can borrow money.</li>
+   <li>We don't use it for anything except what is described on this page.</li>
+   <li>Nobody on our side can read it.</li>
+  </ul>
+  <p>Proof of Thought's use of information complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>Deleting it</h2>
+  <p>Records stay until you delete them. You can:</p>
+  <ul>
+   <li><b>Remove one AI chat</b> in the report. It is deleted for good, and the report then says that a chat was removed.</li>
+   <li><b>Delete a whole record</b> with the button at the bottom of its report.</li>
+   <li><b>Take away a website</b> in the extension's menu, which stops recording there.</li>
+   <li><b>Uninstall the extension</b>, which deletes everything it kept. Videos you downloaded are ordinary files, so delete those yourself.</li>
+  </ul>
+  <p>We can't delete or send you a copy of your records, because we don't have them.</p>
+
+  <h2>What it asks Chrome for</h2>
+  <ul>
+   <li><b>Access to the websites you choose,</b> to record your writing there. It starts with none.</li>
+   <li><b>The tab you are on when you open its menu,</b> to know which page to record.</li>
+   <li><b>Running its recorder on a page,</b> only on websites you allowed.</li>
+   <li><b>Storage,</b> without the usual size limit, because long documents make long records.</li>
+  </ul>
+
+  <h2>This website and email</h2>
+  <p>This website uses no cookies and no analytics. It is hosted by GitHub, which may log visits, including IP addresses, as explained in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. What you type in the test box on the Support page isn't saved or sent by the page.</p>
+  <p>If you email us, we see your address and message, and use them only to answer you. Our email is hosted by Google.</p>
+
+  <h2>Changes and questions</h2>
+  <p>This policy covers version 0.4 and later. If it changes, we'll update this page and its date before the change takes effect.</p>
+  <p>Questions? Email <a href="mailto:buildersuperteam@gmail.com">buildersuperteam@gmail.com</a>.</p>
+ </div></div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap"><span>©2027 Proof of Thought, a social art project by <a href="https://linkedin.com/in/bradnemer">Brad Nemer</a></span><span>Contact: <a href="mailto:buildersuperteam@gmail.com">buildersuperteam@gmail.com</a> · <a href="./" aria-current="page">Privacy policy</a> · <a href="https://github.com/designsuperteam/proof-of-thought">Source code on GitHub</a></span></div>
+</footer>
+<script>
+{
+  const bar = document.getElementById('topbar');
+  const fit = () => document.documentElement.style.setProperty('--tb', bar.offsetHeight + 'px');
+  new ResizeObserver(fit).observe(bar);
+  fit();
+  const stick = () => bar.classList.toggle('stuck', scrollY > 4);
+  addEventListener('scroll', stick, { passive: true });
+  stick();
+}
+</script>
+</body>
+</html>

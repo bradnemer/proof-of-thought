@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Proof of Thought (prototype)",
-  "version": "0.4.0",
+  "name": "Proof of Thought",
+  "version": "0.4.1",
   "description": "Records how a piece of writing was made, on this computer, shows where AI helped, and makes a time-lapse video of it.",
-  "minimum_chrome_version": "106",
+  "minimum_chrome_version": "123",
   "permissions": [
     "storage",
     "unlimitedStorage",

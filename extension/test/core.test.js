@@ -231,3 +231,17 @@ test('wrapping breaks at spaces and keeps every character', () => {
   assert.ok(lines.every(([a, b]) => text.slice(a, b).replace(/ $/, '').length <= 10));
   assert.equal(lines.map(([a, b]) => text.slice(a, b)).join('').replace(/\n/g, ''), text.replace(/\n/g, ''));
 });
+
+test('a chat at the start of a new session is placed before the edit that follows it', () => {
+  const day = 24 * 3600000;
+  const r = replay([
+    { type: 'start', t: 0 }, { type: 'edit', t: 1000, pos: 0, del: 0, ins: 'One ', kind: 'typed' }, { type: 'edit', t: 5000, pos: 4, del: 0, ins: 'two ', kind: 'typed' },
+    { type: 'start', t: day }, { type: 'edit', t: day + 60000, pos: 8, del: 0, ins: 'three ', kind: 'typed' }, { type: 'edit', t: day + 90000, pos: 14, del: 0, ins: 'four', kind: 'typed' },
+  ]);
+  const tl = timeline(r);
+  assert.equal(clockAt(tl, 0), 0);
+  assert.equal(clockAt(tl, 3000), 2000);
+  assert.equal(clockAt(tl, day + 20000), 4000);
+  assert.equal(clockAt(tl, day + 70000), 14000);
+  assert.equal(clockAt(tl, day + 95000), 39000);
+});
